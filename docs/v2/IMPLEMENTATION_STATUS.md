@@ -48,6 +48,10 @@ Migration 006 adds `categories` and `transfer_annotations`; [analytics module](.
 
 Migration 007 adds `budgets` and `budget_alerts`. Threshold events reuse the outbox/inbox path (`BUDGET_THRESHOLD`). Tests cover 80%/100% alerts, no duplicate on re-tagging, own-account movement excluded, inbox delivery by the real worker tick, owner scope, limit validation, immediate alert when lowering a limit, and a deterministic concurrent-tagging test that fails if the budget row lock is removed. Local checks: 141 backend (coverage 95%), 73 frontend unit, ten Chromium E2E. Verified manually on the running stack: setting a budget below current spending produced an inbox alert.
 
+## Dashboard KPIs (8 December 2026)
+
+Overview adds two customer-only KPI cards reusing `GET /analytics/monthly` and the schedule list: spending this month with a BigInt month-over-month trend (rounded half away from zero), and active schedules with the next run. No backend change. Tests: month rollover, trend rounding beyond 2^53, KPI rendering; 75 frontend unit, ten Chromium E2E.
+
 ## Next action
 
-Dashboard trend KPIs (month-over-month spending, pending schedule count) built on the analytics classification, then M7 profile/security settings and notification preferences.
+M7: password change, session list/revoke, and notification preferences (kind opt-out) applied in the outbox consumer. Period aggregate charts on the dashboard remain optional.

@@ -2,22 +2,95 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
-import { analyticsApi, api } from './lib/api';
+import { CalendarClock, PieChart } from 'lucide-react';
+import { analyticsApi, api, scheduleApi } from './lib/api';
 import { formatDate, formatVND } from './lib/format';
 import { PageHeading } from './pages';
 import { Select } from './components/Select';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
+
+function currentMonth(timezone: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit' })
+    .format(new Date())
+    .slice(0, 7);
+}
+
+export function previousMonth(month: string) {
+  const [year, value] = month.split('-').map(Number);
+  return value === 1 ? `${year - 1}-12` : `${year}-${String(value - 1).padStart(2, '0')}`;
+}
+
+export function trendLabel(current: bigint, previous: bigint) {
+  if (previous === 0n) return current === 0n ? 'Same as last month' : 'Nothing spent last month';
+  // Integer percent, rounded half away from zero, without leaving BigInt.
+  const scaled = ((current - previous) * 200n) / previous;
+  const percent = (scaled + (scaled < 0n ? -1n : 1n)) / 2n;
+  if (percent === 0n) return 'Same as last month';
+  return `${percent > 0n ? '▲' : '▼'} ${percent < 0n ? -percent : percent}% vs last month`;
+}
+
+/** Overview KPIs built on the same classification as the Insights page. */
+export function DashboardKpis({ timezone }: { timezone: string }) {
+  const month = currentMonth(timezone);
+  const monthly = (value: string) => ({
+    queryKey: ['analytics', new URLSearchParams({ month: value, timezone }).toString()],
+    queryFn: () => analyticsApi.monthly(new URLSearchParams({ month: value, timezone }).toString()),
+  });
+  const current = useQuery(monthly(month));
+  const previous = useQuery(monthly(previousMonth(month)));
+  const schedules = useQuery({ queryKey: ['schedules'], queryFn: scheduleApi.list });
+  const spent = current.data ? formatVND(BigInt(current.data.spending_vnd)) : '—';
+  const trend =
+    current.data && previous.data
+      ? trendLabel(BigInt(current.data.spending_vnd), BigInt(previous.data.spending_vnd))
+      : current.error || previous.error
+        ? 'Trend unavailable'
+        : 'Loading…';
+  const active = schedules.data?.filter((row) => row.status === 'ACTIVE') ?? [];
+  const next = active
+    .map((row) => row.next_run_at)
+    .filter((value): value is string => value !== null)
+    .sort()[0];
+  return (
+    <div className="stats-row">
+      <Link className="stat" to="/analytics">
+        <span className="stat-icon">
+          <PieChart size={18} />
+        </span>
+        <div>
+          <p>Spent this month</p>
+          <strong>{spent}</strong>
+          <small className="stat-trend">{trend}</small>
+        </div>
+      </Link>
+      <Link className="stat" to="/scheduled-transfers">
+        <span className="stat-icon">
+          <CalendarClock size={18} />
+        </span>
+        <div>
+          <p>Active schedules</p>
+          <strong>{schedules.data ? String(active.length).padStart(2, '0') : '—'}</strong>
+          <small className="stat-trend">
+            {schedules.error
+              ? 'Unavailable'
+              : next
+                ? `Next ${formatDate(next)}`
+                : schedules.data
+                  ? 'None pending'
+                  : 'Loading…'}
+          </small>
+        </div>
+      </Link>
+    </div>
+  );
+}
 
 const KIND_LABEL = { SPENDING: 'Spending', INCOME: 'Income', INTERNAL: 'Own accounts' };
 
 export function AnalyticsPage() {
   const { user } = useAuth();
   const timezone = user?.timezone || 'Asia/Ho_Chi_Minh';
-  const [month, setMonth] = useState(() =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit' })
-      .format(new Date())
-      .slice(0, 7),
-  );
+  const [month, setMonth] = useState(() => currentMonth(timezone));
   const [account, setAccount] = useState('');
   const [budgetCategory, setBudgetCategory] = useState('');
   const [budgetError, setBudgetError] = useState<Error | null>(null);

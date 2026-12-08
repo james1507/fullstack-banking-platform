@@ -3,13 +3,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { AnalyticsPage } from '../AnalyticsPage';
-import { analyticsApi, api, type MonthlyAnalytics } from '../lib/api';
-import { formatVND } from '../lib/format';
+import { AnalyticsPage, DashboardKpis, previousMonth, trendLabel } from '../AnalyticsPage';
+import { analyticsApi, api, scheduleApi, type MonthlyAnalytics, type Schedule } from '../lib/api';
+import { formatDate, formatVND } from '../lib/format';
 vi.mock('../auth', () => ({ useAuth: () => ({ user: { timezone: 'Asia/Ho_Chi_Minh' } }) }));
 vi.mock('../lib/api', async (original) => ({
   ...(await original<typeof import('../lib/api')>()),
   api: { accounts: vi.fn() },
+  scheduleApi: { list: vi.fn() },
   analyticsApi: {
     categories: vi.fn(),
     monthly: vi.fn(),
@@ -54,6 +55,22 @@ const report: MonthlyAnalytics = {
       created_at: '2026-11-03T02:00:00+00:00',
     },
   ],
+};
+const schedule: Schedule = {
+  id: TRANSFER,
+  source_account_id: TRANSFER,
+  destination_account_id: FOOD,
+  amount_vnd: 1000,
+  memo: null,
+  timezone: 'Asia/Ho_Chi_Minh',
+  starts_local: '2026-12-20T09:00',
+  recurrence: 'MONTHLY',
+  max_runs: 3,
+  status: 'ACTIVE',
+  next_run_at: null,
+  runs_completed: 0,
+  version: 1,
+  created_at: '2026-12-01T02:00:00+00:00',
 };
 function wrap() {
   return render(
@@ -119,4 +136,43 @@ it('shows budget usage and saves only whole positive VND limits', async () => {
   await user.type(screen.getByLabelText('Monthly limit (VND)'), '300000');
   await user.click(screen.getByRole('button', { name: 'Save budget' }));
   await waitFor(() => expect(analyticsApi.setBudget).toHaveBeenCalledWith(FOOD, 300000));
+});
+it('computes month rollover and exact BigInt trend labels', () => {
+  expect(previousMonth('2026-01')).toBe('2025-12');
+  expect(previousMonth('2026-10')).toBe('2026-09');
+  expect(trendLabel(150n, 100n)).toBe('▲ 50% vs last month');
+  expect(trendLabel(50n, 100n)).toBe('▼ 50% vs last month');
+  expect(trendLabel(1005n, 1000n)).toBe('▲ 1% vs last month');
+  expect(trendLabel(1004n, 1000n)).toBe('Same as last month');
+  expect(trendLabel(0n, 0n)).toBe('Same as last month');
+  expect(trendLabel(5n, 0n)).toBe('Nothing spent last month');
+  expect(trendLabel(18014398509481982n, 9007199254740991n)).toBe('▲ 100% vs last month');
+});
+it('dashboard KPIs show this month, the trend and the next active schedule', async () => {
+  const now = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+  })
+    .format(new Date())
+    .slice(0, 7);
+  vi.mocked(analyticsApi.monthly).mockImplementation(async (params) =>
+    params.includes(`month=${now}`) ? report : { ...report, spending_vnd: '9007199254740991' },
+  );
+  vi.mocked(scheduleApi.list).mockResolvedValue([
+    { ...schedule, status: 'ACTIVE', next_run_at: '2026-12-20T02:00:00+00:00' },
+    { ...schedule, status: 'PAUSED', next_run_at: '2026-12-10T02:00:00+00:00' },
+  ]);
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>
+        <DashboardKpis timezone="Asia/Ho_Chi_Minh" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('▲ 100% vs last month')).toBeInTheDocument();
+  expect(screen.getByText('Active schedules').parentElement).toHaveTextContent('01');
+  expect(screen.getByText(/^Next /)).toHaveTextContent(formatDate('2026-12-20T02:00:00+00:00'));
 });
