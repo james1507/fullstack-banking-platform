@@ -22,6 +22,7 @@ from app.db import get_db
 from app.errors import APIError, api_error, envelope
 from app.inbox_api import router as inbox_router
 from app.models import Transfer, User
+from app.ops_api import router as ops_router
 from app.schedule_api import router as schedule_router
 from app.schemas import (
     MAX_AMOUNT,
@@ -63,6 +64,7 @@ app.include_router(schedule_router)
 app.include_router(inbox_router)
 app.include_router(analytics_router)
 app.include_router(settings_router)
+app.include_router(ops_router)
 
 
 @app.exception_handler(OperationalError)

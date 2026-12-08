@@ -204,3 +204,11 @@ class BudgetAlert(Identity, Base):
     threshold: Mapped[int]
     spent_vnd: Mapped[int] = mapped_column(BigInteger)
     limit_vnd: Mapped[int] = mapped_column(BigInteger)
+
+
+class WorkerHeartbeat(Base):
+    __tablename__ = "worker_heartbeats"
+    worker_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    jobs_handled: Mapped[int] = mapped_column(BigInteger, default=0)

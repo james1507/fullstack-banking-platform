@@ -2,9 +2,12 @@
 
 import json
 import logging
+import os
 import random
 import signal
+import socket
 import threading
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -24,6 +27,7 @@ from app.models import (
     ScheduleOccurrence,
     TransferSchedule,
     User,
+    WorkerHeartbeat,
 )
 from app.scheduling import add_occurrence, next_instant
 from app.schemas import TransferInput
@@ -32,6 +36,7 @@ from app.transfers import execute_transfer
 logger = logging.getLogger("banking.worker")
 LEASE_SECONDS = 60
 MAX_ATTEMPTS = 5
+HEARTBEAT_SECONDS = 5
 
 
 def claim(model, now):
@@ -246,14 +251,39 @@ def tick(now=None):
     return worked
 
 
+def beat(worker_id, started_at, jobs_handled, now=None):
+    now = now or datetime.now(UTC)
+    with SessionLocal.begin() as db:
+        db.execute(
+            insert(WorkerHeartbeat)
+            .values(
+                worker_id=worker_id,
+                started_at=started_at,
+                last_seen_at=now,
+                jobs_handled=jobs_handled,
+            )
+            .on_conflict_do_update(
+                index_elements=["worker_id"],
+                set_={"last_seen_at": now, "jobs_handled": jobs_handled},
+            )
+        )
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     stopped = threading.Event()
     for name in (signal.SIGTERM, signal.SIGINT):
         signal.signal(name, lambda *_: stopped.set())
+    worker_id = f"{socket.gethostname()}:{os.getpid()}"[:100]
+    started_at = datetime.now(UTC)
+    handled, last_beat = 0, 0.0
     while not stopped.is_set():
         try:
             worked = tick()
+            handled += worked
+            if time.monotonic() - last_beat >= HEARTBEAT_SECONDS:
+                beat(worker_id, started_at, handled)
+                last_beat = time.monotonic()
         except DBAPIError:
             logger.error(json.dumps({"error_code": "WORKER_DATABASE_UNAVAILABLE"}))
             worked = False

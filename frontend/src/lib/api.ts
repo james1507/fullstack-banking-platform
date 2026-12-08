@@ -486,3 +486,46 @@ export const settingsApi = {
       method: 'POST',
     }),
 };
+const timestamp = z.string().datetime({ offset: true });
+const queueSchema = z.object({
+  generated_at: timestamp,
+  outbox: z.record(z.string(), z.number().int()),
+  occurrences: z.record(z.string(), z.number().int()),
+  oldest_pending_outbox_seconds: z.number().int().nullable(),
+  workers: z.array(
+    z.object({
+      worker_id: z.string(),
+      started_at: timestamp,
+      last_seen_at: timestamp,
+      jobs_handled: z.number().int(),
+      stale: z.boolean(),
+    }),
+  ),
+  dead_letters: z.array(
+    z.object({
+      id: uuid,
+      kind: z.string(),
+      attempt_count: z.number().int(),
+      last_error_code: z.string().nullable(),
+      created_at: timestamp,
+    }),
+  ),
+  failed_occurrences: z.array(
+    z.object({
+      id: uuid,
+      schedule_id: uuid,
+      due_at: timestamp,
+      attempt_count: z.number().int(),
+      last_error_code: z.string().nullable(),
+    }),
+  ),
+});
+export type QueueView = z.infer<typeof queueSchema>;
+export const opsApi = {
+  queues: () => request('/ops/queues', queueSchema),
+  requeue: (id: string, reason: string) =>
+    request(`/ops/outbox/${id}/requeue`, z.object({ id: uuid, state: z.literal('PENDING') }), {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+};

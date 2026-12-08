@@ -30,7 +30,7 @@ def clean_db():
     with engine.begin() as db:
         db.execute(
             text(
-                "TRUNCATE users, accounts, transfers, ledger_entries, idempotency_records, refresh_sessions CASCADE"
+                "TRUNCATE users, accounts, transfers, ledger_entries, idempotency_records, refresh_sessions, worker_heartbeats CASCADE"
             )
         )
     _attempts.clear()

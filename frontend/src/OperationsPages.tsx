@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from './lib/api';
+import { api, opsApi } from './lib/api';
 import { formatDate } from './lib/format';
 import { PageHeading } from './pages';
 import { ErrorAlert, LoadingSkeleton, EmptyState } from './components/ui';
@@ -136,6 +136,205 @@ export function AuditPage() {
           </div>
         )}
       </section>
+    </>
+  );
+}
+
+const REQUEUE_REASONS = [
+  { value: 'DEPENDENCY_RECOVERED', label: 'Dependency recovered' },
+  { value: 'TEST_INCIDENT', label: 'Test incident' },
+];
+
+function StateCounts({ title, counts }: { title: string; counts: Record<string, number> }) {
+  const entries = Object.entries(counts).sort(([a], [b]) => a.localeCompare(b));
+  return (
+    <div>
+      <h3>{title}</h3>
+      {entries.length ? (
+        <dl className="statement-totals">
+          {entries.map(([state, count]) => (
+            <div key={state}>
+              <dt>{state}</dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="muted">No rows yet.</p>
+      )}
+    </div>
+  );
+}
+
+export function QueuesPage() {
+  const [reason, setReason] = useState('DEPENDENCY_RECOVERED');
+  const cache = useQueryClient();
+  const query = useQuery({
+    queryKey: ['ops-queues'],
+    queryFn: opsApi.queues,
+    refetchInterval: 10000,
+  });
+  const requeue = useMutation({
+    mutationFn: (id: string) => opsApi.requeue(id, reason),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['ops-queues'] }),
+  });
+  const data = query.data;
+  const healthy = data?.workers.some((row) => !row.stale);
+  return (
+    <>
+      <PageHeading
+        eyebrow="OPERATIONS · BACKGROUND WORK"
+        title="Background jobs."
+        description="Worker liveness, queue depth and failed jobs. Refreshes every 10 seconds. Failed scheduled payments are shown but never re-run from here."
+      />
+      {query.isPending ? (
+        <LoadingSkeleton />
+      ) : query.error ? (
+        <ErrorAlert error={query.error} retry={() => void query.refetch()} />
+      ) : (
+        data && (
+          <>
+            <section className="panel settings-panel">
+              <h2>Workers</h2>
+              <p role="status" className={healthy ? 'muted' : 'budget-over'}>
+                {healthy
+                  ? 'At least one worker reported in the last 30 seconds.'
+                  : 'No live worker: scheduled payments and notifications are not being processed.'}
+              </p>
+              {data.workers.length > 0 && (
+                <div className="table-scroll">
+                  <table aria-label="Workers">
+                    <thead>
+                      <tr>
+                        <th>Worker</th>
+                        <th>Status</th>
+                        <th>Last seen</th>
+                        <th className="text-right">Jobs handled</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.workers.map((row) => (
+                        <tr key={row.worker_id}>
+                          <td>
+                            <code>{row.worker_id}</code>
+                          </td>
+                          <td className={row.stale ? 'budget-over' : ''}>
+                            {row.stale ? 'Stale' : 'Live'}
+                          </td>
+                          <td className="muted whitespace-nowrap">
+                            {formatDate(row.last_seen_at)}
+                          </td>
+                          <td className="text-right">{row.jobs_handled}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+            <section className="panel settings-panel">
+              <h2>Queue depth</h2>
+              <StateCounts title="Notification outbox" counts={data.outbox} />
+              <StateCounts title="Scheduled occurrences" counts={data.occurrences} />
+              <p className="muted">
+                Oldest undelivered notification:{' '}
+                {data.oldest_pending_outbox_seconds === null
+                  ? 'none'
+                  : `${data.oldest_pending_outbox_seconds}s`}
+                .
+              </p>
+            </section>
+            <section className="panel settings-panel">
+              <h2>Dead-lettered notifications</h2>
+              {requeue.error && <ErrorAlert error={requeue.error} />}
+              {!data.dead_letters.length ? (
+                <EmptyState title="Nothing stuck">Every notification was delivered.</EmptyState>
+              ) : (
+                <>
+                  <div className="field">
+                    <label htmlFor="requeue-reason">Requeue reason</label>
+                    <Select
+                      id="requeue-reason"
+                      value={reason}
+                      onChange={setReason}
+                      options={REQUEUE_REASONS}
+                    />
+                  </div>
+                  <div className="table-scroll">
+                    <table aria-label="Dead-lettered notifications">
+                      <thead>
+                        <tr>
+                          <th>Kind</th>
+                          <th>Created</th>
+                          <th>Attempts</th>
+                          <th>Error</th>
+                          <th />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.dead_letters.map((row) => (
+                          <tr key={row.id}>
+                            <td>{row.kind}</td>
+                            <td className="muted whitespace-nowrap">
+                              {formatDate(row.created_at)}
+                            </td>
+                            <td>{row.attempt_count}</td>
+                            <td>
+                              <code>{row.last_error_code || '—'}</code>
+                            </td>
+                            <td className="text-right">
+                              <button
+                                className="button secondary"
+                                disabled={requeue.isPending}
+                                onClick={() => requeue.mutate(row.id)}
+                              >
+                                Requeue
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </section>
+            <section className="panel settings-panel">
+              <h2>Failed scheduled payments</h2>
+              {!data.failed_occurrences.length ? (
+                <EmptyState title="No permanent failures">Nothing needs attention.</EmptyState>
+              ) : (
+                <div className="table-scroll">
+                  <table aria-label="Failed scheduled payments">
+                    <thead>
+                      <tr>
+                        <th>Due</th>
+                        <th>Schedule</th>
+                        <th>Attempts</th>
+                        <th>Error</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.failed_occurrences.map((row) => (
+                        <tr key={row.id}>
+                          <td className="muted whitespace-nowrap">{formatDate(row.due_at)}</td>
+                          <td>
+                            <code>{row.schedule_id}</code>
+                          </td>
+                          <td>{row.attempt_count}</td>
+                          <td>
+                            <code>{row.last_error_code || '—'}</code>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )
+      )}
     </>
   );
 }

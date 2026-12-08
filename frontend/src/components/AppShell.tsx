@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Activity,
   ArrowLeftRight,
   ArrowUpRight,
   ChevronDown,
@@ -35,6 +36,7 @@ export function AppShell() {
       ['/analytics', 'Insights'],
       ['/scheduled-transfers', 'Schedules'],
       ['/notifications', 'Inbox'],
+      ['/ops/queues', 'Background jobs'],
       ['/ops', 'Account controls'],
       ['/audit', 'Audit trail'],
       ['/settings', 'Settings'],
@@ -90,9 +92,14 @@ export function AppShell() {
             </>
           )}
           {user?.role === 'OPERATIONS' && (
-            <NavLink to="/ops">
-              <ShieldCheck size={19} /> Account controls
-            </NavLink>
+            <>
+              <NavLink to="/ops" end>
+                <ShieldCheck size={19} /> Account controls
+              </NavLink>
+              <NavLink to="/ops/queues">
+                <Activity size={19} /> Background jobs
+              </NavLink>
+            </>
           )}
           {user?.role !== 'CUSTOMER' && (
             <NavLink to="/audit">
