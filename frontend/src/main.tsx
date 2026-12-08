@@ -8,6 +8,7 @@ import { BeneficiariesPage, NewBeneficiaryPage } from './BeneficiaryPages';
 import { AdvancedHistoryPage, StatementsPage } from './ReportingPages';
 import { SchedulesPage, NewSchedulePage, ScheduleDetailPage } from './SchedulePages';
 import { InboxPage } from './InboxPage';
+import { AnalyticsPage } from './AnalyticsPage';
 import { AppShell } from './components/AppShell';
 import {
   AboutPage,
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="beneficiaries" element={<BeneficiariesPage />} />
                 <Route path="beneficiaries/new" element={<NewBeneficiaryPage />} />
                 <Route path="statements" element={<StatementsPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="scheduled-transfers" element={<SchedulesPage />} />
                 <Route path="scheduled-transfers/new" element={<NewSchedulePage />} />
                 <Route path="scheduled-transfers/:id" element={<ScheduleDetailPage />} />

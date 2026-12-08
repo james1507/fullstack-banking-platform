@@ -40,6 +40,14 @@ Original auth, accounts, POST transfer, page history, receipt and summary routes
 - One supplemental browser run showed an unexplained 231-second input-action stall; unchanged full rerun passed all ten. No timeout relaxation; evidence/limits recorded in test report.
 - Upstream build/deprecation warnings documented in test report. No dependency update was mixed into the feature change.
 
+## M6 slice (8 December 2026)
+
+Migration 006 adds `categories` and `transfer_annotations`; [analytics module](../../backend/app/analytics.py) and Insights page (`/analytics`). Tests: perspective/own-account exclusion, sender/recipient independence, IDOR on categories/annotations/accounts, rename/clear/delete cascade, aggregates beyond 2^53 and month/timezone validation. Local checks: 138 backend (coverage 95%), 72 frontend unit, existing ten Chromium E2E journeys (no Insights E2E journey yet; tagging verified manually on the running stack). Budgets and threshold events not started.
+
+## M6 budgets (8 December 2026)
+
+Migration 007 adds `budgets` and `budget_alerts`. Threshold events reuse the outbox/inbox path (`BUDGET_THRESHOLD`). Tests cover 80%/100% alerts, no duplicate on re-tagging, own-account movement excluded, inbox delivery by the real worker tick, owner scope, limit validation, immediate alert when lowering a limit, and a deterministic concurrent-tagging test that fails if the budget row lock is removed. Local checks: 141 backend (coverage 95%), 73 frontend unit, ten Chromium E2E. Verified manually on the running stack: setting a budget below current spending produced an inbox alert.
+
 ## Next action
 
-M6 vertical slice: add owner-scoped categories and transfer annotations, then an exact server-side month aggregate with explicit user/account perspective, excluding own-account movement from spending. Add a real analytics page and PostgreSQL/IDOR/BigInt tests before budgets. Budget threshold events must extend the existing outbox consumer before showing alerts. Run `make test-backend`, frontend lint/build/unit and real-stack E2E; update this matrix/report after the slice.
+Dashboard trend KPIs (month-over-month spending, pending schedule count) built on the analytics classification, then M7 profile/security settings and notification preferences.

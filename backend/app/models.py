@@ -166,3 +166,37 @@ class Notification(Identity, Base):
     title: Mapped[str] = mapped_column(String(100))
     body: Mapped[str] = mapped_column(String(300))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Category(Identity, Updated, Base):
+    __tablename__ = "categories"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str] = mapped_column(String(50))
+
+
+class TransferAnnotation(Base):
+    __tablename__ = "transfer_annotations"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    transfer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("transfers.id"), primary_key=True)
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Budget(Identity, Updated, Base):
+    __tablename__ = "budgets"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("categories.id", ondelete="CASCADE"), unique=True
+    )
+    limit_vnd: Mapped[int] = mapped_column(BigInteger)
+
+
+class BudgetAlert(Identity, Base):
+    __tablename__ = "budget_alerts"
+    budget_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("budgets.id", ondelete="CASCADE"))
+    month: Mapped[str] = mapped_column(String(7))
+    threshold: Mapped[int]
+    spent_vnd: Mapped[int] = mapped_column(BigInteger)
+    limit_vnd: Mapped[int] = mapped_column(BigInteger)

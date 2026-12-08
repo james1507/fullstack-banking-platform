@@ -64,7 +64,9 @@ export function InboxPage() {
                       to={
                         row.kind === 'TRANSFER_POSTED'
                           ? `/transfers/${row.entity_id}`
-                          : '/scheduled-transfers'
+                          : row.kind === 'BUDGET_THRESHOLD'
+                            ? '/analytics'
+                            : '/scheduled-transfers'
                       }
                     >
                       View details

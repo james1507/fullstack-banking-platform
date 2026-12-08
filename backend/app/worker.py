@@ -15,7 +15,15 @@ from sqlalchemy.exc import DBAPIError
 from app.accounts import audit
 from app.db import SessionLocal
 from app.errors import APIError
-from app.models import Notification, OutboxEvent, ScheduleOccurrence, TransferSchedule
+from app.models import (
+    Budget,
+    BudgetAlert,
+    Category,
+    Notification,
+    OutboxEvent,
+    ScheduleOccurrence,
+    TransferSchedule,
+)
 from app.scheduling import add_occurrence, next_instant
 from app.schemas import TransferInput
 from app.transfers import execute_transfer
@@ -162,6 +170,24 @@ def deliver_event(row_id, token, now):
                 body = (
                     "View schedule execution history for the committed outcome or rejection reason."
                 )
+            if row.kind == "BUDGET_THRESHOLD":
+                alert = db.get(BudgetAlert, row.entity_id)
+                if alert is None:  # budget or category was deleted before delivery
+                    title, body = (
+                        "Budget alert",
+                        "A budget you have since removed reached a threshold.",
+                    )
+                else:
+                    name = db.scalar(
+                        select(Category.name)
+                        .join(Budget, Budget.category_id == Category.id)
+                        .where(Budget.id == alert.budget_id)
+                    )
+                    title = "Budget exceeded" if alert.threshold == 100 else "Budget 80% used"
+                    body = (
+                        f"{name} spending for {alert.month} reached {alert.spent_vnd:,} of "
+                        f"{alert.limit_vnd:,} VND."
+                    )[:300]
             db.execute(
                 insert(Notification)
                 .values(
