@@ -521,8 +521,33 @@ const queueSchema = z.object({
   ),
 });
 export type QueueView = z.infer<typeof queueSchema>;
+const reconciliationSchema = z.object({
+  checked_at: z.string(),
+  ok: z.boolean(),
+  conserved: z.boolean(),
+  account_count: z.number().int(),
+  transfer_count: z.number().int(),
+  money_encoding: z.literal('decimal-string-vnd'),
+  total_balance_vnd: decimalVND,
+  total_opening_vnd: decimalVND,
+  mismatch_count: z.number().int(),
+  mismatches: z.array(
+    z.object({
+      account_id: uuid,
+      account_number: z.string(),
+      balance_vnd: decimalVND,
+      expected_vnd: signedVND,
+      difference_vnd: signedVND,
+    }),
+  ),
+  unbalanced_transfers: z.array(
+    z.object({ transfer_id: uuid, reference: z.string(), entry_count: z.number().int() }),
+  ),
+});
+export type Reconciliation = z.infer<typeof reconciliationSchema>;
 export const opsApi = {
   queues: () => request('/ops/queues', queueSchema),
+  reconcile: () => request('/ops/reconciliation', reconciliationSchema),
   requeue: (id: string, reason: string) =>
     request(`/ops/outbox/${id}/requeue`, z.object({ id: uuid, state: z.literal('PENDING') }), {
       method: 'POST',

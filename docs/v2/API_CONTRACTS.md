@@ -75,6 +75,8 @@ Access tokens carry `sid` (the refresh family). Every request checks that family
 
 `GET /ops/metrics` returns Prometheus text (`moneta_outbox_events{state}`, `moneta_schedule_occurrences{state}`, `moneta_outbox_oldest_pending_seconds`, `moneta_worker_heartbeat_age_seconds{worker}`); it requires an operator bearer token, so a scraper needs one.
 
+`GET /ops/reconciliation` (OPERATIONS or AUDITOR): `{checked_at, ok, conserved, account_count, transfer_count, money_encoding, total_balance_vnd, total_opening_vnd, mismatch_count, mismatches[≤50]: {account_id, account_number, balance_vnd, expected_vnd, difference_vnd}, unbalanced_transfers[≤50]: {transfer_id, reference, entry_count}}`. `expected = opening + credits − debits`; `difference = balance − expected` (signed decimal string). Each run writes a `RECONCILIATION_RUN` audit event with counts only.
+
 ## Scheduling
 
 Creation also requires `Idempotency-Key` (8–100 ASCII letters/digits/underscores/hyphens). Same user/key/input replays the original creation response, including after the first due time; changed input is 409. API and UI keep this key separate from the later occurrence posting key.
@@ -99,4 +101,4 @@ Envelope remains `{error:{code,message,details,request_id}}`. Header `X-Request-
 
 New stable codes include `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_NOT_EMPTY`, `ACCOUNT_HAS_SCHEDULES`, `TRANSFER_LIMIT_EXCEEDED`, `TRANSFER_LIMIT_INVALID`, `RECIPIENT_UNAVAILABLE`, `BENEFICIARY_EXISTS`, `INVALID_CURSOR`, `INVALID_LOCAL_TIME`, `INVALID_SCHEDULE_START`, `INVALID_RECURRENCE`, `STALE_VERSION`, `SCHEDULE_BUSY`, `SCHEDULE_TERMINAL`, `INVALID_SCHEDULE_STATE`, `SCHEDULE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`. See source for exact statement validation codes. Transient connection/pool failures return sanitized `503 SERVICE_UNAVAILABLE`. Unknown money outcomes must retain original key/payload; absence from lookup is not proof no in-flight commit exists.
 
-Current limitations: inbox has no unread/kind filter; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated; reconciliation APIs are not implemented. No alternate contracts are silently advertised as live.
+Current limitations: inbox has no unread/kind filter; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated. No alternate contracts are silently advertised as live.

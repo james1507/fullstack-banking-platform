@@ -5,19 +5,28 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select, text
 from sqlalchemy.orm import Session
 
 from app.accounts import audit
 from app.db import get_db
 from app.errors import APIError
-from app.models import OutboxEvent, ScheduleOccurrence, User, WorkerHeartbeat
+from app.models import (
+    Account,
+    LedgerEntry,
+    OutboxEvent,
+    ScheduleOccurrence,
+    Transfer,
+    User,
+    WorkerHeartbeat,
+)
 from app.schemas import RequeueInput
 from app.security import require_roles
 
 router = APIRouter(prefix="/api/v1/ops", tags=["operations"])
 DB = Annotated[Session, Depends(get_db)]
 Operator = Annotated[User, Depends(require_roles("OPERATIONS"))]
+Reviewer = Annotated[User, Depends(require_roles("OPERATIONS", "AUDITOR"))]
 STALE_AFTER = timedelta(seconds=30)
 LIST_LIMIT = 50
 
@@ -148,3 +157,94 @@ def metrics(user: Operator, db: DB):
         ),
     ]
     return Response("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
+
+
+@router.get("/reconciliation")
+def reconciliation(user: Reviewer, db: DB, request: Request):
+    """Read-only ledger check: balance = opening baseline + credits - debits, per account."""
+    with db.begin():
+        # One snapshot so balances and ledger sums come from the same committed state.
+        db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"))
+        signed = case(
+            (LedgerEntry.direction == "CREDIT", LedgerEntry.amount_vnd),
+            else_=-LedgerEntry.amount_vnd,
+        )
+        movements = (
+            select(LedgerEntry.account_id, func.sum(signed).label("net"))
+            .group_by(LedgerEntry.account_id)
+            .subquery()
+        )
+        accounts = db.execute(
+            select(
+                Account.id,
+                Account.account_number,
+                Account.balance_vnd,
+                Account.opening_balance_vnd,
+                func.coalesce(movements.c.net, 0),
+            ).outerjoin(movements, movements.c.account_id == Account.id)
+        ).all()
+        good = lambda direction, column: func.sum(  # noqa: E731
+            case(
+                (
+                    (LedgerEntry.direction == direction)
+                    & (LedgerEntry.account_id == column)
+                    & (LedgerEntry.amount_vnd == Transfer.amount_vnd),
+                    1,
+                ),
+                else_=0,
+            )
+        )
+        entries = func.count(LedgerEntry.id)
+        debits = good("DEBIT", Transfer.source_account_id)
+        credits = good("CREDIT", Transfer.destination_account_id)
+        broken = db.execute(
+            select(Transfer.id, Transfer.reference, entries)
+            .outerjoin(LedgerEntry, LedgerEntry.transfer_id == Transfer.id)
+            .group_by(Transfer.id)
+            .having((entries != 2) | (debits != 1) | (credits != 1))
+            .order_by(Transfer.created_at)
+            .limit(LIST_LIMIT)
+        ).all()
+        transfer_count = db.scalar(select(func.count()).select_from(Transfer))
+        mismatches = [
+            {
+                "account_id": account_id,
+                "account_number": number,
+                "balance_vnd": str(balance),
+                "expected_vnd": str(opening + int(net)),
+                "difference_vnd": str(balance - opening - int(net)),
+            }
+            for account_id, number, balance, opening, net in accounts
+            if balance != opening + int(net)
+        ]
+        total_balance = sum(row[2] for row in accounts)
+        total_opening = sum(row[3] for row in accounts)
+        result = {
+            "checked_at": datetime.now(UTC),
+            "account_count": len(accounts),
+            "transfer_count": transfer_count,
+            "money_encoding": "decimal-string-vnd",
+            "total_balance_vnd": str(total_balance),
+            "total_opening_vnd": str(total_opening),
+            # Every transfer is internal, so money is only ever moved, never created.
+            "conserved": total_balance == total_opening,
+            "mismatches": mismatches[:LIST_LIMIT],
+            "mismatch_count": len(mismatches),
+            "unbalanced_transfers": [
+                {"transfer_id": tid, "reference": ref, "entry_count": count}
+                for tid, ref, count in broken
+            ],
+        }
+        result["ok"] = result["conserved"] and not mismatches and not broken
+        audit(
+            db,
+            user.id,
+            "RECONCILIATION_RUN",
+            "system",
+            user.id,
+            request.state.request_id,
+            ok=result["ok"],
+            mismatches=len(mismatches),
+            unbalanced=len(broken),
+        )
+    return result

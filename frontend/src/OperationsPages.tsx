@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, opsApi } from './lib/api';
-import { formatDate } from './lib/format';
+import { formatDate, formatVND } from './lib/format';
 import { PageHeading } from './pages';
 import { ErrorAlert, LoadingSkeleton, EmptyState } from './components/ui';
 import { Select } from './components/Select';
@@ -334,6 +334,106 @@ export function QueuesPage() {
             </section>
           </>
         )
+      )}
+    </>
+  );
+}
+
+export function ReconciliationPage() {
+  // A run is audited, so it is triggered by hand rather than on page load.
+  const run = useMutation({ mutationFn: opsApi.reconcile });
+  const data = run.data;
+  return (
+    <>
+      <PageHeading
+        eyebrow="OPERATIONS · LEDGER INTEGRITY"
+        title="Ledger reconciliation."
+        description="Checks every balance against its opening baseline plus posted ledger entries, and every transfer for exactly one matching debit and credit. Read-only; each run is recorded in the audit trail."
+      />
+      <section className="panel settings-panel">
+        <button className="button primary" disabled={run.isPending} onClick={() => run.mutate()}>
+          {run.isPending ? 'Reconciling…' : data ? 'Run again' : 'Run reconciliation'}
+        </button>
+        {run.error && <ErrorAlert error={run.error} retry={() => run.mutate()} />}
+      </section>
+      {data && (
+        <>
+          <section className="panel settings-panel">
+            <h2>Result</h2>
+            <p role="status" className={data.ok ? 'muted' : 'budget-over'}>
+              {data.ok
+                ? `Ledger balanced: ${data.account_count} accounts and ${data.transfer_count} transfers match.`
+                : 'Ledger out of balance. Investigate before any further manual action.'}
+            </p>
+            <dl className="statement-totals">
+              <div>
+                <dt>Sum of balances</dt>
+                <dd>{formatVND(BigInt(data.total_balance_vnd))}</dd>
+              </div>
+              <div>
+                <dt>Sum of opening baselines</dt>
+                <dd>{formatVND(BigInt(data.total_opening_vnd))}</dd>
+              </div>
+              <div>
+                <dt>Money conserved</dt>
+                <dd>{data.conserved ? 'Yes' : 'No'}</dd>
+              </div>
+            </dl>
+            <p className="muted">Checked {formatDate(data.checked_at)}.</p>
+          </section>
+          {data.mismatch_count > 0 && (
+            <section className="panel settings-panel">
+              <h2>Balance mismatches ({data.mismatch_count})</h2>
+              <div className="table-scroll">
+                <table aria-label="Balance mismatches">
+                  <thead>
+                    <tr>
+                      <th>Account</th>
+                      <th className="text-right">Balance</th>
+                      <th className="text-right">Expected from ledger</th>
+                      <th className="text-right">Difference</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.mismatches.map((row) => (
+                      <tr key={row.account_id}>
+                        <td>{row.account_number}</td>
+                        <td className="text-right">{formatVND(BigInt(row.balance_vnd))}</td>
+                        <td className="text-right">{formatVND(BigInt(row.expected_vnd))}</td>
+                        <td className="text-right budget-over">
+                          {formatVND(BigInt(row.difference_vnd))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+          {data.unbalanced_transfers.length > 0 && (
+            <section className="panel settings-panel">
+              <h2>Unbalanced transfers</h2>
+              <div className="table-scroll">
+                <table aria-label="Unbalanced transfers">
+                  <thead>
+                    <tr>
+                      <th>Reference</th>
+                      <th className="text-right">Ledger entries</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.unbalanced_transfers.map((row) => (
+                      <tr key={row.transfer_id}>
+                        <td>{row.reference}</td>
+                        <td className="text-right">{row.entry_count} (expected 2)</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
       )}
     </>
   );
