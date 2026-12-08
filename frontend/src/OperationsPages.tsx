@@ -362,7 +362,7 @@ export function ReconciliationPage() {
             <h2>Result</h2>
             <p role="status" className={data.ok ? 'muted' : 'budget-over'}>
               {data.ok
-                ? `Ledger balanced: ${data.account_count} accounts and ${data.transfer_count} transfers match.`
+                ? `Ledger balanced: ${plural(data.account_count, 'account')} and ${plural(data.transfer_count, 'transfer')} match.`
                 : 'Ledger out of balance. Investigate before any further manual action.'}
             </p>
             <dl className="statement-totals">
@@ -438,3 +438,5 @@ export function ReconciliationPage() {
     </>
   );
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
