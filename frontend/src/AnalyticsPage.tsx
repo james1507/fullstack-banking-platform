@@ -1,0 +1,360 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from './auth';
+import { analyticsApi, api } from './lib/api';
+import { formatDate, formatVND } from './lib/format';
+import { PageHeading } from './pages';
+import { Select } from './components/Select';
+import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
+
+const KIND_LABEL = { SPENDING: 'Spending', INCOME: 'Income', INTERNAL: 'Own accounts' };
+
+export function AnalyticsPage() {
+  const { user } = useAuth();
+  const timezone = user?.timezone || 'Asia/Ho_Chi_Minh';
+  const [month, setMonth] = useState(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit' })
+      .format(new Date())
+      .slice(0, 7),
+  );
+  const [account, setAccount] = useState('');
+  const [budgetCategory, setBudgetCategory] = useState('');
+  const [budgetError, setBudgetError] = useState<Error | null>(null);
+  const cache = useQueryClient();
+  const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.accounts });
+  const categories = useQuery({ queryKey: ['categories'], queryFn: analyticsApi.categories });
+  const params = new URLSearchParams({ month, timezone });
+  if (account) params.set('account_id', account);
+  const report = useQuery({
+    queryKey: ['analytics', params.toString()],
+    queryFn: () => analyticsApi.monthly(params.toString()),
+    enabled: /^\d{4}-\d{2}$/.test(month),
+  });
+  const refresh = () => {
+    void cache.invalidateQueries({ queryKey: ['categories'] });
+    void cache.invalidateQueries({ queryKey: ['analytics'] });
+  };
+  const mutation = useMutation({
+    mutationFn: (
+      action:
+        | { kind: 'create'; name: string }
+        | { kind: 'rename'; id: string; name: string }
+        | { kind: 'delete'; id: string }
+        | { kind: 'tag'; transfer: string; category: string | null }
+        | { kind: 'budget'; id: string; limit: number | null },
+    ): Promise<unknown> =>
+      action.kind === 'create'
+        ? analyticsApi.createCategory(action.name)
+        : action.kind === 'rename'
+          ? analyticsApi.renameCategory(action.id, action.name)
+          : action.kind === 'delete'
+            ? analyticsApi.deleteCategory(action.id)
+            : action.kind === 'tag'
+              ? analyticsApi.tag(action.transfer, action.category)
+              : action.limit === null
+                ? analyticsApi.removeBudget(action.id)
+                : analyticsApi.setBudget(action.id, action.limit),
+    onSuccess: refresh,
+  });
+  const categoryOptions = [
+    { value: '', label: 'Uncategorized' },
+    ...(categories.data || []).map((row) => ({ value: row.id, label: row.name })),
+  ];
+  const data = report.data;
+  return (
+    <>
+      <PageHeading
+        eyebrow="WHERE THE MONEY WENT"
+        title="Monthly insights."
+        description="Exact server-side totals for one calendar month. Moving money between your own accounts is shown separately and never counts as spending or income."
+      />
+      <section className="panel settings-panel search-panel">
+        <div className="filter-grid">
+          <div className="field">
+            <label htmlFor="analytics-month">Month</label>
+            <input
+              id="analytics-month"
+              type="month"
+              value={month}
+              required
+              onChange={(event) => setMonth(event.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="analytics-account">Perspective</label>
+            <Select
+              id="analytics-account"
+              value={account}
+              onChange={setAccount}
+              options={[
+                { value: '', label: 'All your accounts' },
+                ...(accounts.data || []).map((row) => ({
+                  value: row.id,
+                  label: row.name,
+                  description: row.account_number,
+                })),
+              ]}
+            />
+          </div>
+        </div>
+        <p className="muted">Calendar month in {timezone}.</p>
+      </section>
+      {mutation.error && <ErrorAlert error={mutation.error} />}
+      {report.isPending ? (
+        <LoadingSkeleton />
+      ) : report.error ? (
+        <ErrorAlert error={report.error} retry={() => void report.refetch()} />
+      ) : (
+        data && (
+          <>
+            <section className="panel settings-panel search-panel">
+              <span className="eyebrow">
+                {data.month} · {data.transfer_count} committed transfers
+              </span>
+              <dl className="statement-totals">
+                <div>
+                  <dt>Spending</dt>
+                  <dd>{formatVND(BigInt(data.spending_vnd))}</dd>
+                </div>
+                <div>
+                  <dt>Income</dt>
+                  <dd>{formatVND(BigInt(data.income_vnd))}</dd>
+                </div>
+                <div>
+                  <dt>Net</dt>
+                  <dd>{formatVND(BigInt(data.net_vnd))}</dd>
+                </div>
+                <div>
+                  <dt>Between own accounts</dt>
+                  <dd>{formatVND(BigInt(data.internal_vnd))}</dd>
+                </div>
+              </dl>
+            </section>
+            <section className="panel settings-panel">
+              <h2>Monthly budgets</h2>
+              <p className="muted">
+                Spending you tag with a category, across all your accounts. You get an inbox alert
+                at 80% and at 100%.
+              </p>
+              {data.budgets.map((row) => {
+                const percent = Number((BigInt(row.spent_vnd) * 100n) / BigInt(row.limit_vnd));
+                return (
+                  <div key={row.category_id} className="budget-row">
+                    <div className="action-row">
+                      <strong>{row.name}</strong>
+                      <span className={percent >= 100 ? 'budget-over' : 'muted'}>
+                        {formatVND(BigInt(row.spent_vnd))} of {formatVND(BigInt(row.limit_vnd))} ·{' '}
+                        {percent}%
+                      </span>
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={mutation.isPending}
+                        onClick={() =>
+                          mutation.mutate({ kind: 'budget', id: row.category_id, limit: null })
+                        }
+                      >
+                        Remove {row.name} budget
+                      </button>
+                    </div>
+                    <progress
+                      aria-label={`${row.name} budget used`}
+                      value={Math.min(percent, 100)}
+                      max={100}
+                    />
+                  </div>
+                );
+              })}
+              {categories.data?.length ? (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    setBudgetError(null);
+                    const text = String(new FormData(event.currentTarget).get('limit')).trim();
+                    const limit = Number(text);
+                    if (!budgetCategory) setBudgetError(new Error('Choose a category.'));
+                    else if (!/^[1-9][0-9]*$/.test(text) || !Number.isSafeInteger(limit))
+                      setBudgetError(new Error('Enter a whole VND amount above zero.'));
+                    else mutation.mutate({ kind: 'budget', id: budgetCategory, limit });
+                  }}
+                >
+                  <div className="filter-grid">
+                    <div className="field">
+                      <label htmlFor="budget-category">Category</label>
+                      <Select
+                        id="budget-category"
+                        value={budgetCategory}
+                        onChange={setBudgetCategory}
+                        options={[
+                          { value: '', label: 'Choose a category' },
+                          ...categories.data.map((row) => ({ value: row.id, label: row.name })),
+                        ]}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="budget-limit">Monthly limit (VND)</label>
+                      <input id="budget-limit" name="limit" inputMode="numeric" required />
+                    </div>
+                  </div>
+                  {budgetError && <ErrorAlert error={budgetError} />}
+                  <button className="button primary" disabled={mutation.isPending}>
+                    Save budget
+                  </button>
+                </form>
+              ) : (
+                <p className="muted">Add a category below to set a budget.</p>
+              )}
+            </section>
+            <section className="panel settings-panel">
+              <h2>By category</h2>
+              {!data.categories.length ? (
+                <EmptyState title="Nothing to break down">
+                  No spending or income in this month.
+                </EmptyState>
+              ) : (
+                <div className="table-scroll">
+                  <table aria-label="Category totals">
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th className="text-right">Spending</th>
+                        <th className="text-right">Income</th>
+                        <th className="text-right">Transfers</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.categories.map((row) => (
+                        <tr key={row.category_id || 'none'}>
+                          <td>{row.name}</td>
+                          <td className="text-right">{formatVND(BigInt(row.spending_vnd))}</td>
+                          <td className="text-right">{formatVND(BigInt(row.income_vnd))}</td>
+                          <td className="text-right">{row.transfer_count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+            <section className="panel settings-panel">
+              <h2>Categorise transfers</h2>
+              {!data.items.length ? (
+                <EmptyState title="A quiet month">No committed transfers in this month.</EmptyState>
+              ) : (
+                <div className="table-scroll">
+                  <table aria-label="Transfers this month">
+                    <thead>
+                      <tr>
+                        <th>Transfer</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th className="text-right">Amount</th>
+                        <th>Category</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.items.map((row) => (
+                        <tr key={row.id}>
+                          <td>
+                            <Link to={`/transfers/${row.id}`}>{row.reference}</Link>
+                            {row.memo && <small className="muted block">{row.memo}</small>}
+                          </td>
+                          <td className="muted whitespace-nowrap">{formatDate(row.created_at)}</td>
+                          <td>{KIND_LABEL[row.kind]}</td>
+                          <td className="text-right">{formatVND(row.amount_vnd)}</td>
+                          <td>
+                            <Select
+                              aria-label={`Category for ${row.reference}`}
+                              value={row.category_id || ''}
+                              disabled={mutation.isPending}
+                              onChange={(value) =>
+                                mutation.mutate({
+                                  kind: 'tag',
+                                  transfer: row.id,
+                                  category: value || null,
+                                })
+                              }
+                              options={categoryOptions}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {data.transfer_count > data.items.length && (
+                    <p className="muted">
+                      Showing the latest {data.items.length} of {data.transfer_count}. Totals
+                      include every transfer.
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          </>
+        )
+      )}
+      <section className="panel settings-panel">
+        <h2>Your categories</h2>
+        <p className="muted">
+          Private to you. Deleting one returns its transfers to Uncategorized.
+        </p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const name = String(new FormData(form).get('name')).trim();
+            if (name) mutation.mutate({ kind: 'create', name }, { onSuccess: () => form.reset() });
+          }}
+        >
+          <div className="field">
+            <label htmlFor="category-new">New category</label>
+            <input id="category-new" name="name" maxLength={50} required />
+          </div>
+          <button className="button primary" disabled={mutation.isPending}>
+            Add category
+          </button>
+        </form>
+        {categories.error && (
+          <ErrorAlert error={categories.error} retry={() => void categories.refetch()} />
+        )}
+        {(categories.data || []).map((row) => (
+          <form
+            key={row.id}
+            className="action-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const name = String(new FormData(event.currentTarget).get('name')).trim();
+              mutation.mutate({ kind: 'rename', id: row.id, name });
+            }}
+          >
+            <div className="field">
+              <label htmlFor={`category-${row.id}`}>Category name</label>
+              <input
+                id={`category-${row.id}`}
+                name="name"
+                defaultValue={row.name}
+                maxLength={50}
+                required
+              />
+            </div>
+            <button className="button secondary" disabled={mutation.isPending}>
+              Rename
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              disabled={mutation.isPending}
+              onClick={() =>
+                window.confirm(`Delete ${row.name}? Its transfers become Uncategorized.`) &&
+                mutation.mutate({ kind: 'delete', id: row.id })
+              }
+            >
+              Delete {row.name}
+            </button>
+          </form>
+        ))}
+      </section>
+    </>
+  );
+}

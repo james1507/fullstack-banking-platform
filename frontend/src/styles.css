@@ -2290,3 +2290,17 @@ tr:last-child td {
     padding-inline: 12px;
   }
 }
+.budget-row {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.budget-row progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #3f6b35;
+}
+.budget-over {
+  color: #b42318;
+  font-weight: 600;
+}

@@ -13,6 +13,7 @@ import {
   FileText,
   CalendarClock,
   Bell,
+  PieChart,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -30,6 +31,7 @@ export function AppShell() {
       ['/transfers', 'Transactions'],
       ['/beneficiaries', 'Recipients'],
       ['/statements', 'Statements'],
+      ['/analytics', 'Insights'],
       ['/scheduled-transfers', 'Schedules'],
       ['/notifications', 'Inbox'],
       ['/ops', 'Account controls'],
@@ -73,6 +75,9 @@ export function AppShell() {
               </NavLink>
               <NavLink to="/statements">
                 <FileText size={19} /> Statements
+              </NavLink>
+              <NavLink to="/analytics">
+                <PieChart size={19} /> Insights
               </NavLink>
               <NavLink to="/scheduled-transfers">
                 <CalendarClock size={19} /> Schedules

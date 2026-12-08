@@ -375,3 +375,82 @@ export const inboxApi = {
   readAll: () =>
     request('/notifications/read-all', z.object({ updated: z.number().int() }), { method: 'POST' }),
 };
+const categorySchema = z.object({
+  id: uuid,
+  name: z.string(),
+  created_at: z.string().datetime({ offset: true }),
+  updated_at: z.string().datetime({ offset: true }),
+});
+const signedVND = z.string().regex(/^(0|-?[1-9][0-9]*)$/);
+const analyticsSchema = z.object({
+  month: z.string(),
+  timezone: z.string(),
+  account_id: uuid.nullable(),
+  money_encoding: z.literal('decimal-string-vnd'),
+  spending_vnd: decimalVND,
+  income_vnd: decimalVND,
+  internal_vnd: decimalVND,
+  net_vnd: signedVND,
+  transfer_count: z.number().int().nonnegative(),
+  categories: z.array(
+    z.object({
+      category_id: uuid.nullable(),
+      name: z.string(),
+      spending_vnd: decimalVND,
+      income_vnd: decimalVND,
+      transfer_count: z.number().int(),
+    }),
+  ),
+  budgets: z.array(
+    z.object({
+      category_id: uuid,
+      name: z.string(),
+      limit_vnd: decimalVND,
+      spent_vnd: decimalVND,
+    }),
+  ),
+  items: z.array(
+    z.object({
+      id: uuid,
+      reference: z.string(),
+      amount_vnd: money.positive(),
+      kind: z.enum(['SPENDING', 'INCOME', 'INTERNAL']),
+      category_id: uuid.nullable(),
+      memo: z.string().nullable(),
+      created_at: z.string().datetime({ offset: true }),
+    }),
+  ),
+});
+export type Category = z.infer<typeof categorySchema>;
+export type MonthlyAnalytics = z.infer<typeof analyticsSchema>;
+export const analyticsApi = {
+  categories: () => request('/categories', z.array(categorySchema)),
+  createCategory: (name: string) =>
+    request('/categories', categorySchema, { method: 'POST', body: JSON.stringify({ name }) }),
+  renameCategory: (id: string, name: string) =>
+    request(`/categories/${id}`, categorySchema, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
+  async deleteCategory(id: string) {
+    const response = await authorized(`/categories/${id}`, { method: 'DELETE' });
+    if (!response.ok) await parse(response, z.never());
+  },
+  tag: (transferId: string, categoryId: string | null) =>
+    request(
+      `/transfers/${transferId}/category`,
+      z.object({ transfer_id: uuid, category_id: uuid.nullable() }),
+      { method: 'PUT', body: JSON.stringify({ category_id: categoryId }) },
+    ),
+  setBudget: (categoryId: string, limit: number) =>
+    request(
+      `/categories/${categoryId}/budget`,
+      z.object({ category_id: uuid, limit_vnd: decimalVND }),
+      { method: 'PUT', body: JSON.stringify({ limit_vnd: limit }) },
+    ),
+  async removeBudget(categoryId: string) {
+    const response = await authorized(`/categories/${categoryId}/budget`, { method: 'DELETE' });
+    if (!response.ok) await parse(response, z.never());
+  },
+  monthly: (params: string) => request(`/analytics/monthly?${params}`, analyticsSchema),
+};

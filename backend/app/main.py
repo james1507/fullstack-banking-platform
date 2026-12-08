@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from app import repositories, security
+from app.analytics import router as analytics_router
 from app.config import settings
 from app.db import get_db
 from app.errors import APIError, api_error, envelope
@@ -45,7 +46,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings().origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     expose_headers=["X-Request-ID", "X-Idempotency-Replayed"],
 )
@@ -59,6 +60,7 @@ PREFIX = "/api/v1"
 app.include_router(v2_router)
 app.include_router(schedule_router)
 app.include_router(inbox_router)
+app.include_router(analytics_router)
 
 
 @app.exception_handler(OperationalError)

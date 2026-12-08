@@ -47,6 +47,16 @@ Statements require inclusive `date_from` and `date_to`; optional IANA `timezone`
 
 CSV includes ACCOUNT, PERIOD, OPENING, TRANSFER and CLOSING records with exact running balance and UTC/local timestamps. Frontend parses summary amounts with BigInt, never Number.
 
+## Categories and analytics
+
+`GET/POST /categories`, `PATCH/DELETE /categories/{id}`: owner-scoped, case-insensitive unique names (1–50 chars), at most 100 listed. Deleting a category removes its annotations; transfers return to Uncategorized. Another user's category returns 404.
+
+`PUT /transfers/{id}/category` with `{category_id}` (or `null` to clear): annotation is keyed by (user, transfer), so sender and recipient categorise the same transfer independently. The transfer must be visible to the caller and the category owned, otherwise 404. Transfer facts are never modified.
+
+`GET /analytics/monthly?month=YYYY-MM[&account_id][&timezone]`: one query snapshot over the calendar month in the given (or profile) timezone. Each transfer is classified against the perspective scope (one owned account, or all owned accounts): out of scope to a non-owned account = `SPENDING`, into scope from a non-owned account = `INCOME`, otherwise `INTERNAL` (never spending/income). Money fields are decimal strings (`net_vnd` may be negative). Response includes per-category totals and the latest 100 classified items with their `category_id`. More than 5,000 transfers returns `422 ANALYTICS_LIMIT_EXCEEDED`.
+
+`PUT /categories/{id}/budget` with `{limit_vnd}` (1 to 2^53−1) sets or replaces a monthly limit; `DELETE` removes it. Budget spending counts only transfers this user tagged with the category that leave their own accounts for a non-owned account, in the calendar month of the user's profile timezone. When tagging a transfer or setting a limit brings that month to 80% or 100%, one `budget_alerts` row per budget/month/threshold is written with an outbox event `BUDGET_THRESHOLD` in the same transaction; the worker delivers it to the inbox. The budget row is locked during evaluation, so concurrent taggings cannot skip a threshold. Raising a limit after an alert does not re-arm that month's threshold. `GET /analytics/monthly` returns `budgets: [{category_id,name,limit_vnd,spent_vnd}]`.
+
 ## Scheduling
 
 Creation also requires `Idempotency-Key` (8–100 ASCII letters/digits/underscores/hyphens). Same user/key/input replays the original creation response, including after the first due time; changed input is 409. API and UI keep this key separate from the later occurrence posting key.
@@ -71,4 +81,4 @@ Envelope remains `{error:{code,message,details,request_id}}`. Header `X-Request-
 
 New stable codes include `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_NOT_EMPTY`, `ACCOUNT_HAS_SCHEDULES`, `TRANSFER_LIMIT_EXCEEDED`, `TRANSFER_LIMIT_INVALID`, `RECIPIENT_UNAVAILABLE`, `BENEFICIARY_EXISTS`, `INVALID_CURSOR`, `INVALID_LOCAL_TIME`, `INVALID_SCHEDULE_START`, `INVALID_RECURRENCE`, `STALE_VERSION`, `SCHEDULE_BUSY`, `SCHEDULE_TERMINAL`, `INVALID_SCHEDULE_STATE`, `SCHEDULE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`. See source for exact statement validation codes. Transient connection/pool failures return sanitized `503 SERVICE_UNAVAILABLE`. Unknown money outcomes must retain original key/payload; absence from lookup is not proof no in-flight commit exists.
 
-Current limitations: inbox has no unread/kind filter or notification preferences; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated; settings/analytics/operations-job APIs are not implemented. No alternate contracts are silently advertised as live.
+Current limitations: inbox has no unread/kind filter or notification preferences; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated; settings and operations-job APIs are not implemented. No alternate contracts are silently advertised as live.

@@ -22,3 +22,6 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008", "E501"]
+[tool.ruff.lint.isort]
+# CI lints from the repo root, where these cannot be auto-detected as first-party.
+known-first-party = ["app", "tests"]

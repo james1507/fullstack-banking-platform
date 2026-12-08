@@ -248,3 +248,66 @@ class InboxOutput(BaseModel):
     items: list[NotificationOutput]
     next_cursor: str | None
     unread_count: int
+
+
+class CategoryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=50)
+
+
+class CategoryOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class AnnotationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category_id: UUID | None
+
+
+class CategoryTotal(BaseModel):
+    category_id: UUID | None
+    name: str
+    spending_vnd: str
+    income_vnd: str
+    transfer_count: int
+
+
+class AnalyticsItem(BaseModel):
+    id: UUID
+    reference: str
+    amount_vnd: int
+    kind: Literal["SPENDING", "INCOME", "INTERNAL"]
+    category_id: UUID | None
+    memo: str | None
+    created_at: datetime
+
+
+class BudgetInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    limit_vnd: int = Field(ge=1, le=MAX_AMOUNT)
+
+
+class BudgetStatus(BaseModel):
+    category_id: UUID
+    name: str
+    limit_vnd: str
+    spent_vnd: str
+
+
+class MonthlyAnalytics(BaseModel):
+    month: str
+    timezone: str
+    account_id: UUID | None
+    money_encoding: Literal["decimal-string-vnd"] = "decimal-string-vnd"
+    spending_vnd: str
+    income_vnd: str
+    internal_vnd: str
+    net_vnd: str
+    transfer_count: int
+    categories: list[CategoryTotal]
+    budgets: list[BudgetStatus]
+    items: list[AnalyticsItem]
