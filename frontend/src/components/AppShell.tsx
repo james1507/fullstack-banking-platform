@@ -14,6 +14,7 @@ import {
   CalendarClock,
   Bell,
   PieChart,
+  Settings,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -36,6 +37,7 @@ export function AppShell() {
       ['/notifications', 'Inbox'],
       ['/ops', 'Account controls'],
       ['/audit', 'Audit trail'],
+      ['/settings', 'Settings'],
       ['/about', 'About'],
     ].find(([path]) => pathname === path || pathname.startsWith(`${path}/`))?.[1] || 'Overview';
   async function signOut() {
@@ -97,6 +99,9 @@ export function AppShell() {
               <ShieldCheck size={19} /> Audit trail
             </NavLink>
           )}
+          <NavLink to="/settings">
+            <Settings size={19} /> Settings
+          </NavLink>
         </nav>
         <div className="sidebar-bottom">
           <div className="sandbox-card">

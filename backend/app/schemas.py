@@ -58,6 +58,7 @@ class UserOutput(BaseModel):
     role: Literal["CUSTOMER", "OPERATIONS", "AUDITOR"]
     timezone: str
     locale: str
+    muted_notification_kinds: list[str] = []
 
 
 class AccountCreate(BaseModel):
@@ -311,3 +312,28 @@ class MonthlyAnalytics(BaseModel):
     categories: list[CategoryTotal]
     budgets: list[BudgetStatus]
     items: list[AnalyticsItem]
+
+
+NotificationKind = Literal["TRANSFER_POSTED", "SCHEDULE_OUTCOME", "BUDGET_THRESHOLD"]
+
+
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    display_name: str | None = Field(None, min_length=1, max_length=100)
+    timezone: str | None = Field(None, min_length=1, max_length=64)
+    muted_notification_kinds: list[NotificationKind] | None = Field(None, max_length=3)
+
+
+class PasswordChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+class SessionOutput(BaseModel):
+    id: UUID
+    user_agent: str | None
+    created_at: datetime
+    last_active_at: datetime
+    expires_at: datetime
+    current: bool

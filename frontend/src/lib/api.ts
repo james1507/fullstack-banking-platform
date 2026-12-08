@@ -20,6 +20,7 @@ export const userSchema = z.object({
   role: z.enum(['CUSTOMER', 'OPERATIONS', 'AUDITOR']),
   timezone: z.string(),
   locale: z.string(),
+  muted_notification_kinds: z.array(z.string()).default([]),
 });
 const auditSchema = z.object({
   id: uuid,
@@ -453,4 +454,35 @@ export const analyticsApi = {
     if (!response.ok) await parse(response, z.never());
   },
   monthly: (params: string) => request(`/analytics/monthly?${params}`, analyticsSchema),
+};
+const sessionSchema = z.object({
+  id: uuid,
+  user_agent: z.string().nullable(),
+  created_at: z.string().datetime({ offset: true }),
+  last_active_at: z.string().datetime({ offset: true }),
+  expires_at: z.string().datetime({ offset: true }),
+  current: z.boolean(),
+});
+export type SessionInfo = z.infer<typeof sessionSchema>;
+async function noContent(path: string, init: RequestInit) {
+  const response = await authorized(path, init);
+  if (!response.ok) await parse(response, z.never());
+}
+export const settingsApi = {
+  updateProfile: (payload: {
+    display_name?: string;
+    timezone?: string;
+    muted_notification_kinds?: string[];
+  }) => request('/auth/me', userSchema, { method: 'PATCH', body: JSON.stringify(payload) }),
+  changePassword: (current_password: string, new_password: string) =>
+    noContent('/auth/password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password }),
+    }),
+  sessions: () => request('/auth/sessions', z.array(sessionSchema)),
+  revokeSession: (id: string) => noContent(`/auth/sessions/${id}`, { method: 'DELETE' }),
+  revokeOthers: () =>
+    request('/auth/sessions/revoke-others', z.object({ revoked: z.number().int() }), {
+      method: 'POST',
+    }),
 };

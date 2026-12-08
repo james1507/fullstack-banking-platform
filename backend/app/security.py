@@ -53,7 +53,7 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def access_token(user: User) -> dict:
+def access_token(user: User, session_id: uuid.UUID) -> dict:
     now = datetime.now(UTC)
     ttl = settings().access_ttl_seconds
     token = jwt.encode(
@@ -64,6 +64,7 @@ def access_token(user: User) -> dict:
             "iss": "banking-demo",
             "aud": "banking-web",
             "jti": str(uuid.uuid4()),
+            "sid": str(session_id),
         },
         settings().jwt_secret,
         algorithm="HS256",
@@ -81,15 +82,26 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
             algorithms=["HS256"],
             issuer="banking-demo",
             audience="banking-web",
-            options={"require": ["sub", "exp", "iat", "iss", "aud", "jti"]},
+            options={"require": ["sub", "exp", "iat", "iss", "aud", "jti", "sid"]},
         )
         user_id = uuid.UUID(claims["sub"])
+        session_id = uuid.UUID(claims["sid"])
     except (jwt.PyJWTError, ValueError, TypeError) as exc:
         raise APIError(401, "UNAUTHENTICATED", "Session expired. Sign in again.") from exc
     with SessionLocal() as db:
         user = db.get(User, user_id)
-        if user is None or not user.is_active:
+        # Access tokens die with their refresh family: revocation and password change are immediate.
+        live = db.scalar(
+            select(RefreshSession.id).where(
+                RefreshSession.family_id == session_id,
+                RefreshSession.user_id == user_id,
+                RefreshSession.revoked_at.is_(None),
+                RefreshSession.expires_at > datetime.now(UTC),
+            )
+        )
+        if user is None or not user.is_active or live is None:
             raise APIError(401, "UNAUTHENTICATED", "Sign in to continue.")
+        user.session_id = session_id  # transient: lets routes mark the caller's own session
         return user
 
 
@@ -100,6 +112,20 @@ def require_roles(*roles):
         return user
 
     return authorize
+
+
+def limit_password_change(user: User = Depends(current_user)):
+    # ponytail: process-local, like the login limit; share it before scaling workers.
+    now = time.monotonic()
+    with _attempt_lock:
+        attempts = _attempts[f"password:{user.id}"]
+        while attempts and attempts[0] <= now - 60:
+            attempts.popleft()
+        if len(attempts) >= 5:
+            raise APIError(
+                429, "RATE_LIMITED", "Too many password attempts. Try again in a minute."
+            )
+        attempts.append(now)
 
 
 def limit_recipient_lookup(user: User = Depends(current_user)):
@@ -116,30 +142,38 @@ def limit_recipient_lookup(user: User = Depends(current_user)):
         attempts.append(now)
 
 
-def new_refresh(db: Session, user: User, family_id: uuid.UUID | None = None) -> str:
+def new_refresh(
+    db: Session, user: User, family_id: uuid.UUID, user_agent: str | None = None
+) -> str:
     raw = secrets.token_urlsafe(48)
     db.add(
         RefreshSession(
             user_id=user.id,
             token_hash=token_hash(raw),
-            family_id=family_id or uuid.uuid4(),
+            family_id=family_id,
             expires_at=datetime.now(UTC) + timedelta(days=settings().refresh_days),
+            user_agent=(user_agent or "")[:200] or None,
         )
     )
     return raw
 
 
-def login(db: Session, email: str, password: str) -> tuple[dict, str]:
-    user = db.scalar(select(User).where(User.email == email))
+def verify_password(user: User | None, password: str) -> bool:
     try:
-        valid = password_hasher.verify(user.password_hash if user else DUMMY_HASH, password)
+        return password_hasher.verify(user.password_hash if user else DUMMY_HASH, password)
     except (VerificationError, InvalidHashError):
-        valid = False
+        return False
+
+
+def login(db: Session, email: str, password: str, user_agent: str | None = None):
+    user = db.scalar(select(User).where(User.email == email))
+    valid = verify_password(user, password)
     if not user or not valid or not user.is_active:
         raise APIError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.")
-    raw = new_refresh(db, user)
+    family_id = uuid.uuid4()
+    raw = new_refresh(db, user, family_id, user_agent)
     db.commit()
-    return access_token(user), raw
+    return access_token(user, family_id), raw
 
 
 def lock_family(db: Session, raw: str | None) -> RefreshSession:
@@ -173,9 +207,9 @@ def refresh(db: Session, raw: str | None) -> tuple[dict, str]:
         db.commit()
         raise APIError(401, "UNAUTHENTICATED", "Refresh session expired.")
     row.revoked_at = row.rotated_at = now
-    new_raw = new_refresh(db, user, row.family_id)
+    new_raw = new_refresh(db, user, row.family_id, row.user_agent)
     db.commit()
-    return access_token(user), new_raw
+    return access_token(user, row.family_id), new_raw
 
 
 def logout(db: Session, raw: str | None):

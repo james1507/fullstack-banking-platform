@@ -23,6 +23,7 @@ from app.models import (
     OutboxEvent,
     ScheduleOccurrence,
     TransferSchedule,
+    User,
 )
 from app.scheduling import add_occurrence, next_instant
 from app.schemas import TransferInput
@@ -153,8 +154,12 @@ def deliver_event(row_id, token, now):
         row = db.scalar(select(OutboxEvent).where(OutboxEvent.id == row_id).with_for_update())
         if row is None or row.state != "CLAIMED" or row.lease_token != token:
             return
+        owner = db.get(User, row.user_id)
         if row.last_error_code == "RETRY_EXHAUSTED":
             row.state = "DEAD_LETTER"
+        elif row.kind in owner.muted_notification_kinds:
+            # Opt-out is honoured at delivery time; the event row keeps the decision.
+            row.state, row.last_error_code = "SUPPRESSED", None
         else:
             title, body = (
                 "Transfer posted",
