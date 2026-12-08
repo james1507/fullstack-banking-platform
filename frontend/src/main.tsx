@@ -9,6 +9,7 @@ import { AdvancedHistoryPage, StatementsPage } from './ReportingPages';
 import { SchedulesPage, NewSchedulePage, ScheduleDetailPage } from './SchedulePages';
 import { InboxPage } from './InboxPage';
 import { AnalyticsPage } from './AnalyticsPage';
+import { SettingsPage } from './SettingsPage';
 import { AppShell } from './components/AppShell';
 import {
   AboutPage,
@@ -57,6 +58,7 @@ createRoot(document.getElementById('root')!).render(
               <Route element={<RoleGuard roles={['OPERATIONS', 'AUDITOR']} />}>
                 <Route path="audit" element={<AuditPage />} />
               </Route>
+              <Route path="settings" element={<SettingsPage />} />
               <Route path="about" element={<AboutPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

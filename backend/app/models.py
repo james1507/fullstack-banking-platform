@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -31,6 +31,9 @@ class User(Identity, Updated, Base):
         String(64), default="Asia/Ho_Chi_Minh", server_default="Asia/Ho_Chi_Minh"
     )
     locale: Mapped[str] = mapped_column(String(10), default="en", server_default="en")
+    muted_notification_kinds: Mapped[list[str]] = mapped_column(
+        ARRAY(String(30)), default=list, server_default="{}"
+    )
 
 
 class Account(Identity, Updated, Base):
@@ -88,6 +91,7 @@ class RefreshSession(Identity, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user_agent: Mapped[str | None] = mapped_column(String(200))
 
 
 class AuditEvent(Identity, Base):

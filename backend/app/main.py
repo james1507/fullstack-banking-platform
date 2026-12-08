@@ -32,6 +32,7 @@ from app.schemas import (
     TransferOutput,
     UserOutput,
 )
+from app.settings_api import router as settings_router
 from app.transfers import execute_transfer
 from app.v2 import router as v2_router
 
@@ -61,6 +62,7 @@ app.include_router(v2_router)
 app.include_router(schedule_router)
 app.include_router(inbox_router)
 app.include_router(analytics_router)
+app.include_router(settings_router)
 
 
 @app.exception_handler(OperationalError)
@@ -176,8 +178,10 @@ def set_cookie(response: Response, raw: str):
     response_model=TokenOutput,
     dependencies=[Depends(security.origin_guard), Depends(security.limit_login)],
 )
-def login(payload: LoginInput, response: Response, db: DB):
-    body, raw = security.login(db, str(payload.email), payload.password)
+def login(payload: LoginInput, request: Request, response: Response, db: DB):
+    body, raw = security.login(
+        db, str(payload.email), payload.password, request.headers.get("user-agent")
+    )
     set_cookie(response, raw)
     return body
 

@@ -52,6 +52,10 @@ Migration 007 adds `budgets` and `budget_alerts`. Threshold events reuse the out
 
 Overview adds two customer-only KPI cards reusing `GET /analytics/monthly` and the schedule list: spending this month with a BigInt month-over-month trend (rounded half away from zero), and active schedules with the next run. No backend change. Tests: month rollover, trend rounding beyond 2^53, KPI rendering; 75 frontend unit, ten Chromium E2E.
 
+## M7 settings (8 December 2026)
+
+Migration 008 adds session device labels, per-user muted notification kinds and the `SUPPRESSED` outbox state. Access tokens are bound to their refresh family (`sid`), making revoke and password change immediate. New Settings page (all roles; notification switches for customers). Tests: immediate revoke of another device's live token and refresh cookie, cross-user revoke denial, tokens without or with a dead `sid`, password change keeps the current session only, wrong-password rate limit, profile validation and mass-assignment, muted delivery. Local checks: 147 backend (coverage 96%), 78 frontend unit, ten Chromium E2E; revoke verified manually on the running stack. Sessions created before migration 008 show as "Unknown device".
+
 ## Next action
 
-M7: password change, session list/revoke, and notification preferences (kind opt-out) applied in the outbox consumer. Period aggregate charts on the dashboard remain optional.
+M8 operations center: outbox/occurrence queue view with requeue of DEAD_LETTER and FAILED rows, worker heartbeat and a metrics endpoint. Inbox kind/unread filters remain open under M7.

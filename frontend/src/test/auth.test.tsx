@@ -48,6 +48,7 @@ it('restores session and clears view on logout', async () => {
     email: 'alice@example.test',
     display_name: 'Alice',
     role: 'CUSTOMER',
+    muted_notification_kinds: [],
     timezone: 'Asia/Ho_Chi_Minh',
     locale: 'en',
   });
@@ -64,6 +65,7 @@ it('responds to session expiry', async () => {
     email: 'alice@example.test',
     display_name: 'Alice',
     role: 'CUSTOMER',
+    muted_notification_kinds: [],
     timezone: 'Asia/Ho_Chi_Minh',
     locale: 'en',
   });

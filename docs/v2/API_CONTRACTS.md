@@ -57,6 +57,16 @@ CSV includes ACCOUNT, PERIOD, OPENING, TRANSFER and CLOSING records with exact r
 
 `PUT /categories/{id}/budget` with `{limit_vnd}` (1 to 2^53−1) sets or replaces a monthly limit; `DELETE` removes it. Budget spending counts only transfers this user tagged with the category that leave their own accounts for a non-owned account, in the calendar month of the user's profile timezone. When tagging a transfer or setting a limit brings that month to 80% or 100%, one `budget_alerts` row per budget/month/threshold is written with an outbox event `BUDGET_THRESHOLD` in the same transaction; the worker delivers it to the inbox. The budget row is locked during evaluation, so concurrent taggings cannot skip a threshold. Raising a limit after an alert does not re-arm that month's threshold. `GET /analytics/monthly` returns `budgets: [{category_id,name,limit_vnd,spent_vnd}]`.
 
+## Profile, password and sessions
+
+Access tokens carry `sid` (the refresh family). Every request checks that family still has a live refresh row, so revoking a session or changing the password stops its access token immediately rather than at expiry. Tokens without `sid` are rejected.
+
+`PATCH /auth/me` accepts `display_name`, IANA `timezone` and `muted_notification_kinds` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`); role, email and unknown fields return 422. Muted kinds are skipped by the outbox consumer at delivery: the event row ends as `SUPPRESSED` and no inbox entry is created.
+
+`POST /auth/password` with `{current_password, new_password}` (12–128 chars, must differ): wrong current password returns 403, more than five attempts a minute 429. Success returns 204, keeps the caller's session and revokes all others.
+
+`GET /auth/sessions` lists live sessions (`id`, `user_agent`, `created_at`, `last_active_at` = last rotation, `expires_at`, `current`). `DELETE /auth/sessions/{id}` revokes one (404 if not yours or already signed out); `POST /auth/sessions/revoke-others` returns `{revoked}`. All changes are audited without secrets.
+
 ## Scheduling
 
 Creation also requires `Idempotency-Key` (8–100 ASCII letters/digits/underscores/hyphens). Same user/key/input replays the original creation response, including after the first due time; changed input is 409. API and UI keep this key separate from the later occurrence posting key.
@@ -81,4 +91,4 @@ Envelope remains `{error:{code,message,details,request_id}}`. Header `X-Request-
 
 New stable codes include `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_NOT_EMPTY`, `ACCOUNT_HAS_SCHEDULES`, `TRANSFER_LIMIT_EXCEEDED`, `TRANSFER_LIMIT_INVALID`, `RECIPIENT_UNAVAILABLE`, `BENEFICIARY_EXISTS`, `INVALID_CURSOR`, `INVALID_LOCAL_TIME`, `INVALID_SCHEDULE_START`, `INVALID_RECURRENCE`, `STALE_VERSION`, `SCHEDULE_BUSY`, `SCHEDULE_TERMINAL`, `INVALID_SCHEDULE_STATE`, `SCHEDULE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`. See source for exact statement validation codes. Transient connection/pool failures return sanitized `503 SERVICE_UNAVAILABLE`. Unknown money outcomes must retain original key/payload; absence from lookup is not proof no in-flight commit exists.
 
-Current limitations: inbox has no unread/kind filter or notification preferences; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated; settings and operations-job APIs are not implemented. No alternate contracts are silently advertised as live.
+Current limitations: inbox has no unread/kind filter; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated; operations-job APIs are not implemented. No alternate contracts are silently advertised as live.

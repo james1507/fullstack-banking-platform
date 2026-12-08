@@ -17,8 +17,8 @@ Updated 12 November 2026. Status reflects executable implementation and tests, n
 | Scheduled/recurring transfers and UI | EXISTS | P1 | scheduling | M5 | One-time/weekly/monthly, timezone/DST/month-end, maximum runs, versioned future edit/pause/resume/cancel; idempotent creation |
 | Reliable worker | EXISTS | P1 | worker | M5 | SKIP LOCKED lease, token fencing, capped jittered retry, terminal business errors, shared posting; process-death tests |
 | Transactional outbox / inbox | EXISTS | P1 | worker / inbox | M5/M7 | Money-transaction event creation, unique event dedupe, crash/redelivery tests, owner cursor/read states and real UI |
-| Complete notification policy | PARTIAL | P1 | notifications | M7 | Transfer and schedule notifications work; preferences, freeze/budget/security kinds and kind/unread filters pending |
-| Profile preferences / security settings | PARTIAL | P1 | identity | M7 | Validated stored timezone/locale and role exist; profile editing, password change, session list/revoke missing |
+| Complete notification policy | PARTIAL | P1 | notifications | M7 | Transfer, schedule and budget notifications with per-kind opt-out applied at delivery (event kept as SUPPRESSED); freeze/security kinds and kind/unread filters pending |
+| Profile preferences / security settings | DONE | P1 | identity | M7 | Display name/timezone editing, password change (rate-limited, signs out other devices), session list with device label and immediate revoke; MFA out of scope |
 | Dashboard | PARTIAL | P1 | pages / summary | M6 | Owned balances/counts/recent transfers, this-month spending with exact month-over-month trend, active schedule count and next run; period aggregate charts missing |
 | Categories, analytics and budgets | DONE | P1 | analytics | M6 | Owner-scoped categories, per-user annotations, exact monthly user/account aggregate excluding own-account movement, monthly category budgets with 80%/100% inbox alerts via the outbox, Insights page |
 | Operations center / incident UI | PARTIAL | P1 | operations | M8 | Account freeze/audit work; queue/requeue/reconciliation dashboards, dev incident UI and metrics missing |
