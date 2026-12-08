@@ -2304,3 +2304,13 @@ tr:last-child td {
   color: #b42318;
   font-weight: 600;
 }
+a.stat {
+  color: inherit;
+  text-decoration: none;
+}
+.stat-trend {
+  display: block;
+  color: #687961;
+  font-size: 12px;
+  margin-top: 4px;
+}

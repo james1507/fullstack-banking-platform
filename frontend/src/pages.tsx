@@ -33,6 +33,7 @@ import {
 } from './components/ui';
 import { Select } from './components/Select';
 import { TransferForm } from './TransferForm';
+import { DashboardKpis } from './AnalyticsPage';
 
 const loginSchema = z.object({
   email: z.email('Enter a valid email address.'),
@@ -217,6 +218,7 @@ export function DashboardPage() {
       />
     );
   const s = summary.data;
+  // Redirects below run before DashboardKpis mounts, so only customers query analytics.
   const items = accounts.data || [];
   if (user?.role === 'OPERATIONS') return <Navigate to="/ops" replace />;
   if (user?.role === 'AUDITOR') return <Navigate to="/audit" replace />;
@@ -262,6 +264,7 @@ export function DashboardPage() {
               <span className="stat-label">Completed</span>
             </div>
           </div>
+          <DashboardKpis timezone={user?.timezone || 'Asia/Ho_Chi_Minh'} />
           <section className="panel transactions-panel">
             <div className="section-heading">
               <div>

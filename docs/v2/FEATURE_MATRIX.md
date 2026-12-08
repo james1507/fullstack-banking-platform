@@ -19,7 +19,7 @@ Updated 12 November 2026. Status reflects executable implementation and tests, n
 | Transactional outbox / inbox | EXISTS | P1 | worker / inbox | M5/M7 | Money-transaction event creation, unique event dedupe, crash/redelivery tests, owner cursor/read states and real UI |
 | Complete notification policy | PARTIAL | P1 | notifications | M7 | Transfer and schedule notifications work; preferences, freeze/budget/security kinds and kind/unread filters pending |
 | Profile preferences / security settings | PARTIAL | P1 | identity | M7 | Validated stored timezone/locale and role exist; profile editing, password change, session list/revoke missing |
-| Dashboard | PARTIAL | P1 | pages / summary | M6 | Actual owned balances/counts/recent transfers; trends, period aggregate charts and pending schedule KPI missing |
+| Dashboard | PARTIAL | P1 | pages / summary | M6 | Owned balances/counts/recent transfers, this-month spending with exact month-over-month trend, active schedule count and next run; period aggregate charts missing |
 | Categories, analytics and budgets | DONE | P1 | analytics | M6 | Owner-scoped categories, per-user annotations, exact monthly user/account aggregate excluding own-account movement, monthly category budgets with 80%/100% inbox alerts via the outbox, Insights page |
 | Operations center / incident UI | PARTIAL | P1 | operations | M8 | Account freeze/audit work; queue/requeue/reconciliation dashboards, dev incident UI and metrics missing |
 | Incident regression evidence | PARTIAL | P1 | tests / runbooks | M1/M5/M8 | Actual process crash, duplication, overspend, refresh, stale review and delivery failure tests; full M8 catalog pending |
