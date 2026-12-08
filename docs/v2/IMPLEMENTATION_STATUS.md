@@ -56,6 +56,10 @@ Overview adds two customer-only KPI cards reusing `GET /analytics/monthly` and t
 
 Migration 008 adds session device labels, per-user muted notification kinds and the `SUPPRESSED` outbox state. Access tokens are bound to their refresh family (`sid`), making revoke and password change immediate. New Settings page (all roles; notification switches for customers). Tests: immediate revoke of another device's live token and refresh cookie, cross-user revoke denial, tokens without or with a dead `sid`, password change keeps the current session only, wrong-password rate limit, profile validation and mass-assignment, muted delivery. Local checks: 147 backend (coverage 96%), 78 frontend unit, ten Chromium E2E; revoke verified manually on the running stack. Sessions created before migration 008 show as "Unknown device".
 
+## M8 operations (8 December 2026)
+
+Migration 009 adds `worker_heartbeats`; the worker upserts every 5 s. New operator-only queue view, dead-letter requeue and Prometheus metrics, plus a Background jobs page. Tests: role denial for customer/auditor, requeue only from DEAD_LETTER then delivered once, audit reason, heartbeat upsert/staleness/24 h window, metrics format and auth. Local checks: 149 backend, 80 frontend unit, ten Chromium E2E; live worker heartbeat and metrics verified on the running stack.
+
 ## Next action
 
-M8 operations center: outbox/occurrence queue view with requeue of DEAD_LETTER and FAILED rows, worker heartbeat and a metrics endpoint. Inbox kind/unread filters remain open under M7.
+Reconciliation view (ledger sum vs balances per account) under M8, inbox kind/unread filters under M7, then the optional M9 modules.

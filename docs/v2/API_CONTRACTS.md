@@ -67,6 +67,14 @@ Access tokens carry `sid` (the refresh family). Every request checks that family
 
 `GET /auth/sessions` lists live sessions (`id`, `user_agent`, `created_at`, `last_active_at` = last rotation, `expires_at`, `current`). `DELETE /auth/sessions/{id}` revokes one (404 if not yours or already signed out); `POST /auth/sessions/revoke-others` returns `{revoked}`. All changes are audited without secrets.
 
+## Operations queues and metrics (OPERATIONS role)
+
+`GET /ops/queues`: outbox and occurrence counts by state, age of the oldest undelivered notification, workers seen in the last 24 hours (`stale` after 30 s without a heartbeat), latest 50 dead-lettered notifications and latest 50 permanently failed occurrences. No owner IDs or message bodies are returned.
+
+`POST /ops/outbox/{id}/requeue` with `{reason: DEPENDENCY_RECOVERED|TEST_INCIDENT}` moves a `DEAD_LETTER` event back to `PENDING` with attempts reset; any other state returns 409. Delivery is idempotent per event, so a requeue cannot create a second inbox entry. Audited with reason and kind. Failed schedule occurrences are listed but deliberately cannot be re-run here, since that would move money.
+
+`GET /ops/metrics` returns Prometheus text (`moneta_outbox_events{state}`, `moneta_schedule_occurrences{state}`, `moneta_outbox_oldest_pending_seconds`, `moneta_worker_heartbeat_age_seconds{worker}`); it requires an operator bearer token, so a scraper needs one.
+
 ## Scheduling
 
 Creation also requires `Idempotency-Key` (8–100 ASCII letters/digits/underscores/hyphens). Same user/key/input replays the original creation response, including after the first due time; changed input is 409. API and UI keep this key separate from the later occurrence posting key.
@@ -91,4 +99,4 @@ Envelope remains `{error:{code,message,details,request_id}}`. Header `X-Request-
 
 New stable codes include `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_NOT_EMPTY`, `ACCOUNT_HAS_SCHEDULES`, `TRANSFER_LIMIT_EXCEEDED`, `TRANSFER_LIMIT_INVALID`, `RECIPIENT_UNAVAILABLE`, `BENEFICIARY_EXISTS`, `INVALID_CURSOR`, `INVALID_LOCAL_TIME`, `INVALID_SCHEDULE_START`, `INVALID_RECURRENCE`, `STALE_VERSION`, `SCHEDULE_BUSY`, `SCHEDULE_TERMINAL`, `INVALID_SCHEDULE_STATE`, `SCHEDULE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`. See source for exact statement validation codes. Transient connection/pool failures return sanitized `503 SERVICE_UNAVAILABLE`. Unknown money outcomes must retain original key/payload; absence from lookup is not proof no in-flight commit exists.
 
-Current limitations: inbox has no unread/kind filter; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated; operations-job APIs are not implemented. No alternate contracts are silently advertised as live.
+Current limitations: inbox has no unread/kind filter; audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated; reconciliation APIs are not implemented. No alternate contracts are silently advertised as live.

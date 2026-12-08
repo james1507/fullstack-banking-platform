@@ -337,3 +337,8 @@ class SessionOutput(BaseModel):
     last_active_at: datetime
     expires_at: datetime
     current: bool
+
+
+class RequeueInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Literal["DEPENDENCY_RECOVERED", "TEST_INCIDENT"]
