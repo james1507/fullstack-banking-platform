@@ -6,12 +6,14 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 
 from app.errors import APIError
-from app.models import Account, AuditEvent, TransferSchedule
+from app.models import Account, AuditEvent, OutboxEvent, TransferSchedule, User
 
 
 def audit(db, actor_id, action, target_type, target_id, request_id, **metadata):
+    event_id = uuid.uuid4()
     db.add(
         AuditEvent(
+            id=event_id,
             actor_user_id=actor_id,
             action=action,
             target_type=target_type,
@@ -20,6 +22,13 @@ def audit(db, actor_id, action, target_type, target_id, request_id, **metadata):
             safe_metadata=metadata,
         )
     )
+    return event_id
+
+
+def notify(db, owner, kind, audit_id, request_id):
+    """Queue an inbox message about an audited change; the worker renders it from the audit row."""
+    if owner.role == "CUSTOMER":  # only customers have an inbox
+        db.add(OutboxEvent(user_id=owner.id, kind=kind, entity_id=audit_id, request_id=request_id))
 
 
 def locked_account(db, account_id, owner_id=None):
@@ -105,7 +114,7 @@ def freeze_account(db, user, account_id, frozen, reason, request_id):
         target = "FROZEN" if frozen else "ACTIVE"
         if row.status != target:
             row.status = target
-            audit(
+            event = audit(
                 db,
                 user.id,
                 "ACCOUNT_FROZEN" if frozen else "ACCOUNT_UNFROZEN",
@@ -114,4 +123,5 @@ def freeze_account(db, user, account_id, frozen, reason, request_id):
                 request_id,
                 reason=reason,
             )
+            notify(db, db.get(User, row.user_id), "ACCOUNT_STATUS", event, request_id)
     return row

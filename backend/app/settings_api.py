@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.accounts import audit
+from app.accounts import audit, notify
 from app.db import get_db
 from app.errors import APIError
 from app.models import RefreshSession, User
@@ -87,7 +87,7 @@ def change_password(payload: PasswordChange, user: Actor, db: DB, request: Reque
         row.password_hash = password_hasher.hash(payload.new_password)
         # Every other device must sign in again; this one stays signed in.
         revoked = revoke(db, user.id, datetime.now(UTC), keep=user.session_id)
-        audit(
+        event = audit(
             db,
             user.id,
             "PASSWORD_CHANGED",
@@ -96,6 +96,7 @@ def change_password(payload: PasswordChange, user: Actor, db: DB, request: Reque
             request.state.request_id,
             revoked_sessions=revoked,
         )
+        notify(db, user, "SECURITY", event, request.state.request_id)
     return Response(status_code=204)
 
 
@@ -134,7 +135,10 @@ def revoke_session(session_id: uuid.UUID, user: Actor, db: DB, request: Request)
     with db.begin():
         if not revoke(db, user.id, datetime.now(UTC), only=session_id):
             raise APIError(404, "SESSION_NOT_FOUND", "Session not found or already signed out.")
-        audit(db, user.id, "SESSION_REVOKED", "session", session_id, request.state.request_id)
+        event = audit(
+            db, user.id, "SESSION_REVOKED", "session", session_id, request.state.request_id
+        )
+        notify(db, user, "SECURITY", event, request.state.request_id)
     return Response(status_code=204)
 
 
@@ -142,7 +146,7 @@ def revoke_session(session_id: uuid.UUID, user: Actor, db: DB, request: Request)
 def revoke_others(user: Actor, db: DB, request: Request):
     with db.begin():
         count = revoke(db, user.id, datetime.now(UTC), keep=user.session_id)
-        audit(
+        event = audit(
             db,
             user.id,
             "SESSIONS_REVOKED",
@@ -151,4 +155,6 @@ def revoke_others(user: Actor, db: DB, request: Request):
             request.state.request_id,
             revoked_sessions=count,
         )
+        if count:
+            notify(db, user, "SECURITY", event, request.state.request_id)
     return {"revoked": count}

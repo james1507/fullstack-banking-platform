@@ -21,7 +21,7 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | GET | `/scheduled-transfers/{id}` | Plan + latest 50 occurrence outcomes |
 | PATCH | `/scheduled-transfers/{id}` | Full future definition plus current `version`; cannot edit claimed run |
 | POST | `/scheduled-transfers/{id}/{pause,resume,cancel}` | `{ "version": 1, "confirmed": true }`; stale version 409 |
-| GET | `/notifications` | Owner-only keyset inbox; `cursor`, `page_size` 1–50, optional `kind` (unknown kind 422) and `unread=true`. `unread_count` is always the unfiltered total |
+| GET | `/notifications` | Owner-only keyset inbox; `cursor`, `page_size` 1–50, optional `kind` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`, `ACCOUNT_STATUS`, `SECURITY`; unknown kind 422) and `unread=true`. `unread_count` is always the unfiltered total |
 | POST | `/notifications/{id}/read` | Idempotent mark-read; returns notification |
 | POST | `/notifications/read-all` | Own unread rows only; returns `{updated: count}` |
 | POST | `/ops/accounts/{id}/{freeze,unfreeze}` | OPERATIONS; reason CUSTOMER_REQUEST/RISK_REVIEW/TEST_INCIDENT; audited |
@@ -61,7 +61,7 @@ CSV includes ACCOUNT, PERIOD, OPENING, TRANSFER and CLOSING records with exact r
 
 Access tokens carry `sid` (the refresh family). Every request checks that family still has a live refresh row, so revoking a session or changing the password stops its access token immediately rather than at expiry. Tokens without `sid` are rejected.
 
-`PATCH /auth/me` accepts `display_name`, IANA `timezone` and `muted_notification_kinds` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`); role, email and unknown fields return 422. Muted kinds are skipped by the outbox consumer at delivery: the event row ends as `SUPPRESSED` and no inbox entry is created.
+`PATCH /auth/me` accepts `display_name`, IANA `timezone` and `muted_notification_kinds` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`); role, email and unknown fields return 422. Muted kinds are skipped by the outbox consumer at delivery: the event row ends as `SUPPRESSED` and no inbox entry is created. `ACCOUNT_STATUS` (freeze/unfreeze by operations) and `SECURITY` (password change, device sign-out) are not mutable; they point at the immutable audit event and are queued only for customers.
 
 `POST /auth/password` with `{current_password, new_password}` (12–128 chars, must differ): wrong current password returns 403, more than five attempts a minute 429. Success returns 204, keeps the caller's session and revokes all others.
 

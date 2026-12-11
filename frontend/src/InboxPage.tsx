@@ -12,7 +12,15 @@ const KINDS = [
   { value: 'TRANSFER_POSTED', label: 'Transfers posted' },
   { value: 'SCHEDULE_OUTCOME', label: 'Scheduled transfers' },
   { value: 'BUDGET_THRESHOLD', label: 'Budget alerts' },
+  { value: 'ACCOUNT_STATUS', label: 'Account status' },
+  { value: 'SECURITY', label: 'Security' },
 ];
+const DETAILS: Record<string, string> = {
+  SCHEDULE_OUTCOME: '/scheduled-transfers',
+  BUDGET_THRESHOLD: '/analytics',
+  ACCOUNT_STATUS: '/accounts',
+  SECURITY: '/settings',
+};
 
 export function InboxPage() {
   const [cursor, setCursor] = useState('');
@@ -106,9 +114,7 @@ export function InboxPage() {
                       to={
                         row.kind === 'TRANSFER_POSTED'
                           ? `/transfers/${row.entity_id}`
-                          : row.kind === 'BUDGET_THRESHOLD'
-                            ? '/analytics'
-                            : '/scheduled-transfers'
+                          : (DETAILS[row.kind] ?? '/')
                       }
                     >
                       View details
