@@ -20,6 +20,7 @@ from app.analytics import router as analytics_router
 from app.config import settings
 from app.db import get_db
 from app.errors import APIError, api_error, envelope
+from app.goals_api import router as goals_router
 from app.inbox_api import router as inbox_router
 from app.models import Transfer, User
 from app.ops_api import router as ops_router
@@ -67,6 +68,7 @@ app.include_router(analytics_router)
 app.include_router(settings_router)
 app.include_router(ops_router)
 app.include_router(templates_router)
+app.include_router(goals_router)
 
 
 @app.exception_handler(OperationalError)

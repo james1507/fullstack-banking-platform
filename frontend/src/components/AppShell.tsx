@@ -18,6 +18,7 @@ import {
   Settings,
   Scale,
   Bookmark,
+  PiggyBank,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -38,6 +39,7 @@ export function AppShell() {
       ['/analytics', 'Insights'],
       ['/scheduled-transfers', 'Schedules'],
       ['/templates', 'Templates'],
+      ['/goals', 'Savings goals'],
       ['/notifications', 'Inbox'],
       ['/ops/queues', 'Background jobs'],
       ['/ops/reconciliation', 'Reconciliation'],
@@ -92,6 +94,9 @@ export function AppShell() {
               </NavLink>
               <NavLink to="/templates">
                 <Bookmark size={19} /> Templates
+              </NavLink>
+              <NavLink to="/goals">
+                <PiggyBank size={19} /> Savings goals
               </NavLink>
               <NavLink to="/notifications">
                 <Bell size={19} /> Inbox

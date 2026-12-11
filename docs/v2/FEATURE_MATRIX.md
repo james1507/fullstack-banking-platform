@@ -24,7 +24,8 @@ Updated 12 November 2026. Status reflects executable implementation and tests, n
 | Operations center / incident UI | PARTIAL | P1 | operations | M8 | Account freeze/audit; Background jobs page with worker heartbeat, outbox/occurrence depth, dead-letter requeue (audited) and failed schedule list; operator-only Prometheus metrics; on-demand ledger reconciliation for operations/auditors. Dev incident UI pending |
 | Incident regression evidence | PARTIAL | P1 | tests / runbooks | M1/M5/M8 | Actual process crash, duplication, overspend, refresh, stale review and delivery failure tests; full M8 catalog pending |
 | Transfer templates | EXISTS | P2 | optional modules | M9 | Owner-scoped named templates (max 50, unique name), saved from a sender's receipt; using one only prefills the normal review-and-confirm transfer |
-| Savings goals/support | MISSING | P2 | optional modules | M9 | Deferred; no placeholder routes |
+| Savings goals | EXISTS | P2 | optional modules | M9 | One goal per own open account (max 20); progress is that account's live balance, so no extra money state to reconcile; top-up link prefills a normal transfer from another own account |
+| Support module | MISSING | P2 | optional modules | M9 | Deferred; no placeholder routes |
 | Migration/backup rehearsal | EXISTS | P0 | Alembic / scripts | M2/M4/M5 | Seeded V1 upgrade test and actual disposable restore preserve balances/posting counts |
 | Local CI / screenshots / engineering docs | PARTIAL | P0 | delivery | M10 | Real checks/captures and current docs; remote Actions, contract drift automation, performance/accessibility breadth pending |
 

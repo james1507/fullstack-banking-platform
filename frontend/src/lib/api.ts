@@ -487,6 +487,29 @@ export const templatesApi = {
     }),
   remove: (id: string) => noContent(`/transfer-templates/${id}`, { method: 'DELETE' }),
 };
+const goalSchema = z.object({
+  id: uuid,
+  account_id: uuid,
+  account_name: z.string(),
+  account_status: z.string(),
+  name: z.string(),
+  target_vnd: money.positive(),
+  balance_vnd: money,
+  target_date: z.string().nullable(),
+  reached: z.boolean(),
+  created_at: z.string().datetime({ offset: true }),
+});
+export type Goal = z.infer<typeof goalSchema>;
+export const goalsApi = {
+  list: () => request('/savings-goals', z.array(goalSchema)),
+  create: (payload: {
+    account_id: string;
+    name: string;
+    target_vnd: number;
+    target_date: string | null;
+  }) => request('/savings-goals', goalSchema, { method: 'POST', body: JSON.stringify(payload) }),
+  remove: (id: string) => noContent(`/savings-goals/${id}`, { method: 'DELETE' }),
+};
 export const settingsApi = {
   updateProfile: (payload: {
     display_name?: string;

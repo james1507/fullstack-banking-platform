@@ -129,6 +129,27 @@ class TemplateOutput(BaseModel):
     created_at: datetime
 
 
+class GoalInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    account_id: UUID
+    name: str = Field(min_length=1, max_length=50)
+    target_vnd: Annotated[int, Field(strict=True, gt=0, le=MAX_AMOUNT)]
+    target_date: date | None = None
+
+
+class GoalOutput(BaseModel):
+    id: UUID
+    account_id: UUID
+    account_name: str
+    account_status: str
+    name: str
+    target_vnd: int
+    balance_vnd: int
+    target_date: date | None
+    reached: bool
+    created_at: datetime
+
+
 class BeneficiaryOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID

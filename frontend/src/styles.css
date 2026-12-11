@@ -2333,3 +2333,8 @@ a.stat {
 .save-template [role='alert'] {
   grid-column: 1 / -1;
 }
+
+.success-text {
+  color: #2f5d2a;
+  font-weight: 600;
+}

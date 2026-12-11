@@ -11,6 +11,7 @@ import { InboxPage } from './InboxPage';
 import { AnalyticsPage } from './AnalyticsPage';
 import { SettingsPage } from './SettingsPage';
 import { TemplatesPage } from './TemplatesPage';
+import { GoalsPage } from './GoalsPage';
 import { AppShell } from './components/AppShell';
 import {
   AboutPage,
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="scheduled-transfers" element={<SchedulesPage />} />
                 <Route path="templates" element={<TemplatesPage />} />
+                <Route path="goals" element={<GoalsPage />} />
                 <Route path="scheduled-transfers/new" element={<NewSchedulePage />} />
                 <Route path="scheduled-transfers/:id" element={<ScheduleDetailPage />} />
                 <Route path="notifications" element={<InboxPage />} />
