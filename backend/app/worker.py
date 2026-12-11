@@ -27,6 +27,7 @@ from app.models import (
     Notification,
     OutboxEvent,
     ScheduleOccurrence,
+    SupportTicket,
     TransferSchedule,
     User,
     WorkerHeartbeat,
@@ -174,6 +175,11 @@ def describe_audit(db, event):
             "Account frozen",
             f"Outgoing transfers from {number} are paused {why}. Incoming money still arrives.",
         )
+    if event.action == "SUPPORT_REPLIED":
+        subject = db.scalar(
+            select(SupportTicket.subject).where(SupportTicket.id == event.target_id)
+        )
+        return "Support replied", f"Re: {subject}. Open Support to read the answer."[:300]
     if event.action == "PASSWORD_CHANGED":
         others = meta.get("revoked_sessions", 0)
         return (
@@ -214,7 +220,7 @@ def deliver_event(row_id, token, now):
                 body = (
                     "View schedule execution history for the committed outcome or rejection reason."
                 )
-            if row.kind in ("ACCOUNT_STATUS", "SECURITY"):
+            if row.kind in ("ACCOUNT_STATUS", "SECURITY", "SUPPORT"):
                 title, body = describe_audit(db, db.get(AuditEvent, row.entity_id))
             if row.kind == "BUDGET_THRESHOLD":
                 alert = db.get(BudgetAlert, row.entity_id)

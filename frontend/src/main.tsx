@@ -12,6 +12,7 @@ import { AnalyticsPage } from './AnalyticsPage';
 import { SettingsPage } from './SettingsPage';
 import { TemplatesPage } from './TemplatesPage';
 import { GoalsPage } from './GoalsPage';
+import { SupportPage, SupportQueuePage, TicketPage } from './SupportPages';
 import { AppShell } from './components/AppShell';
 import {
   AboutPage,
@@ -48,6 +49,8 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="scheduled-transfers" element={<SchedulesPage />} />
                 <Route path="templates" element={<TemplatesPage />} />
                 <Route path="goals" element={<GoalsPage />} />
+                <Route path="support" element={<SupportPage />} />
+                <Route path="support/:id" element={<TicketPage />} />
                 <Route path="scheduled-transfers/new" element={<NewSchedulePage />} />
                 <Route path="scheduled-transfers/:id" element={<ScheduleDetailPage />} />
                 <Route path="notifications" element={<InboxPage />} />
@@ -59,6 +62,8 @@ createRoot(document.getElementById('root')!).render(
               <Route element={<RoleGuard roles={['OPERATIONS']} />}>
                 <Route path="ops" element={<OperationsPage />} />
                 <Route path="ops/queues" element={<QueuesPage />} />
+                <Route path="ops/support" element={<SupportQueuePage />} />
+                <Route path="ops/support/:id" element={<TicketPage staff />} />
               </Route>
               <Route element={<RoleGuard roles={['OPERATIONS', 'AUDITOR']} />}>
                 <Route path="audit" element={<AuditPage />} />

@@ -28,6 +28,11 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | GET | `/savings-goals` | Own goals with `account_name`, `account_status`, live `balance_vnd`, `reached` |
 | POST | `/savings-goals` | `{account_id, name, target_vnd, target_date?}`; own non-closed account; 409 `GOAL_EXISTS` (one per account) / `GOAL_LIMIT` (20) |
 | DELETE | `/savings-goals/{id}` | Own goal only; 204; the account and its money are untouched |
+| GET/POST | `/support/tickets` | Customer: own requests / open `{subject, category: TRANSFER\|ACCOUNT\|OTHER, body, transfer_id?}`; transfer must be one they sent or received; 409 `TOO_MANY_OPEN_TICKETS` (5) |
+| GET | `/support/tickets/{id}` | Own request with messages (`from_staff`, never staff identity) |
+| POST | `/support/tickets/{id}/messages`, `/close` | Customer reply sets OPEN; closed → 409 `TICKET_CLOSED`; close idempotent |
+| GET | `/ops/support/tickets?status=` | OPERATIONS queue, oldest update first, with `customer_name` |
+| GET/POST | `/ops/support/tickets/{id}`, `/messages`, `/close` | Staff reply sets ANSWERED and queues a `SUPPORT` inbox notice |
 | POST | `/notifications/{id}/read` | Idempotent mark-read; returns notification |
 | POST | `/notifications/read-all` | Own unread rows only; returns `{updated: count}` |
 | POST | `/ops/accounts/{id}/{freeze,unfreeze}` | OPERATIONS; reason CUSTOMER_REQUEST/RISK_REVIEW/TEST_INCIDENT; audited |
@@ -67,7 +72,7 @@ CSV includes ACCOUNT, PERIOD, OPENING, TRANSFER and CLOSING records with exact r
 
 Access tokens carry `sid` (the refresh family). Every request checks that family still has a live refresh row, so revoking a session or changing the password stops its access token immediately rather than at expiry. Tokens without `sid` are rejected.
 
-`PATCH /auth/me` accepts `display_name`, IANA `timezone` and `muted_notification_kinds` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`); role, email and unknown fields return 422. Muted kinds are skipped by the outbox consumer at delivery: the event row ends as `SUPPRESSED` and no inbox entry is created. `ACCOUNT_STATUS` (freeze/unfreeze by operations) and `SECURITY` (password change, device sign-out) are not mutable; they point at the immutable audit event and are queued only for customers.
+`PATCH /auth/me` accepts `display_name`, IANA `timezone` and `muted_notification_kinds` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`); role, email and unknown fields return 422. Muted kinds are skipped by the outbox consumer at delivery: the event row ends as `SUPPRESSED` and no inbox entry is created. `ACCOUNT_STATUS` (freeze/unfreeze by operations), `SECURITY` (password change, device sign-out) and `SUPPORT` (staff reply) are not mutable; they point at the immutable audit event and are queued only for customers.
 
 `POST /auth/password` with `{current_password, new_password}` (12–128 chars, must differ): wrong current password returns 403, more than five attempts a minute 429. Success returns 204, keeps the caller's session and revokes all others.
 

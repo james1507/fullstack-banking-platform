@@ -133,6 +133,23 @@ class SavingsGoal(Identity, Updated, Base):
     target_date: Mapped[date | None] = mapped_column(Date)
 
 
+class SupportTicket(Identity, Updated, Base):
+    __tablename__ = "support_tickets"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    subject: Mapped[str] = mapped_column(String(100))
+    category: Mapped[str] = mapped_column(String(10))
+    transfer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("transfers.id"))
+    status: Mapped[str] = mapped_column(String(10), default="OPEN")
+
+
+class SupportMessage(Identity, Base):
+    __tablename__ = "support_messages"
+    ticket_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("support_tickets.id"))
+    author_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    from_staff: Mapped[bool]
+    body: Mapped[str] = mapped_column(String(2000))
+
+
 class TransferSchedule(Identity, Updated, Base):
     __tablename__ = "transfer_schedules"
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)

@@ -514,6 +514,49 @@ export const goalsApi = {
   }) => request('/savings-goals', goalSchema, { method: 'POST', body: JSON.stringify(payload) }),
   remove: (id: string) => noContent(`/savings-goals/${id}`, { method: 'DELETE' }),
 };
+const ticketSchema = z.object({
+  id: uuid,
+  subject: z.string(),
+  category: z.enum(['TRANSFER', 'ACCOUNT', 'OTHER']),
+  transfer_id: uuid.nullable(),
+  status: z.enum(['OPEN', 'ANSWERED', 'CLOSED']),
+  created_at: z.string().datetime({ offset: true }),
+  updated_at: z.string().datetime({ offset: true }),
+});
+const ticketDetailSchema = ticketSchema.extend({
+  messages: z.array(
+    z.object({
+      id: uuid,
+      from_staff: z.boolean(),
+      body: z.string(),
+      created_at: z.string().datetime({ offset: true }),
+    }),
+  ),
+});
+export type Ticket = z.infer<typeof ticketSchema>;
+export type TicketDetail = z.infer<typeof ticketDetailSchema>;
+const post = (body?: unknown): RequestInit => ({
+  method: 'POST',
+  ...(body !== undefined && { body: JSON.stringify(body) }),
+});
+/** Same thread API for both sides; `base` is the customer or the operations path. */
+export const supportApi = (base: '/support/tickets' | '/ops/support/tickets') => ({
+  list: (status = '') =>
+    request(
+      `${base}${status ? `?${new URLSearchParams({ status })}` : ''}`,
+      z.array(ticketSchema.extend({ customer_name: z.string().optional() })),
+    ),
+  get: (id: string) => request(`${base}/${id}`, ticketDetailSchema),
+  reply: (id: string, body: string) =>
+    request(`${base}/${id}/messages`, ticketDetailSchema, post({ body })),
+  close: (id: string) => request(`${base}/${id}/close`, ticketSchema, post()),
+  open: (payload: {
+    subject: string;
+    category: string;
+    body: string;
+    transfer_id: string | null;
+  }) => request(base, ticketDetailSchema, post(payload)),
+});
 export const settingsApi = {
   updateProfile: (payload: {
     display_name?: string;
