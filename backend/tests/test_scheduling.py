@@ -337,6 +337,24 @@ def test_notifications_scope_cursor_and_idempotent_read(client, headers, db):
     assert client.get(PATH + "/notifications?cursor=bad", headers=headers).status_code == 400
 
 
+def test_notifications_filter_by_kind_and_unread(client, headers):
+    row = schedule(client, headers)
+    for _ in range(4):
+        worker.tick(clock(row))
+    url = PATH + "/notifications"
+    everything = client.get(url, headers=headers).json()["items"]
+    kinds = {item["kind"] for item in everything}
+    for kind in kinds:
+        page = client.get(f"{url}?kind={kind}", headers=headers).json()
+        assert {item["kind"] for item in page["items"]} == {kind}
+        assert page["unread_count"] == len(everything)  # badge count ignores filters
+    client.post(f"{url}/{everything[0]['id']}/read", headers=headers)
+    unread = client.get(url + "?unread=true&page_size=1", headers=headers).json()
+    assert [item["id"] for item in unread["items"]] == [everything[1]["id"]]
+    assert unread["next_cursor"] is None
+    assert client.get(url + "?kind=SPAM", headers=headers).status_code == 422
+
+
 def test_pause_fences_claim_and_resume_skips_missed_slots(client, headers, db):
     row = schedule(client, headers, recurrence="WEEKLY", max_runs=3)
     now = clock(row)

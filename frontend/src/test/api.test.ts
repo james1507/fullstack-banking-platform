@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { accountSchema, api, APIError, request, restoreSession, setToken } from '../lib/api';
+import {
+  accountSchema,
+  api,
+  APIError,
+  inboxApi,
+  request,
+  restoreSession,
+  setToken,
+} from '../lib/api';
 const account = {
   id: '00000000-0000-4000-8000-000000000001',
   account_number: 'DEMO-100001',
@@ -113,4 +121,13 @@ describe('HTTP boundary', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(listener).toHaveBeenCalledOnce();
   });
+});
+it('sends inbox filters only when set', async () => {
+  const fetch = vi.fn(async () => json({ items: [], next_cursor: null, unread_count: 0 }));
+  vi.stubGlobal('fetch', fetch);
+  await inboxApi.list();
+  await inboxApi.list('', 'BUDGET_THRESHOLD', true);
+  const urls = fetch.mock.calls.map((call) => String((call as unknown[])[0]));
+  expect(urls[0]).toMatch(/\/notifications\?cursor=$/);
+  expect(urls[1]).toMatch(/\/notifications\?cursor=&kind=BUDGET_THRESHOLD&unread=true$/);
 });

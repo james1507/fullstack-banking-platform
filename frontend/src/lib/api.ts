@@ -362,9 +362,9 @@ const notificationSchema = z.object({
   created_at: z.string().datetime({ offset: true }),
 });
 export const inboxApi = {
-  list: (cursor = '') =>
+  list: (cursor = '', kind = '', unread = false) =>
     request(
-      `/notifications?${new URLSearchParams({ cursor })}`,
+      `/notifications?${new URLSearchParams({ cursor, ...(kind && { kind }), ...(unread && { unread: 'true' }) })}`,
       z.object({
         items: z.array(notificationSchema),
         next_cursor: z.string().nullable(),

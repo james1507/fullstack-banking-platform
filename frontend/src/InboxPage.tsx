@@ -5,13 +5,24 @@ import { inboxApi } from './lib/api';
 import { formatDate } from './lib/format';
 import { PageHeading } from './pages';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
+import { Select } from './components/Select';
+
+const KINDS = [
+  { value: '', label: 'All kinds' },
+  { value: 'TRANSFER_POSTED', label: 'Transfers posted' },
+  { value: 'SCHEDULE_OUTCOME', label: 'Scheduled transfers' },
+  { value: 'BUDGET_THRESHOLD', label: 'Budget alerts' },
+];
 
 export function InboxPage() {
   const [cursor, setCursor] = useState('');
+  const [kind, setKind] = useState('');
+  const [unread, setUnread] = useState(false);
+  const filtered = Boolean(kind) || unread;
   const cache = useQueryClient();
   const query = useQuery({
-    queryKey: ['inbox', cursor],
-    queryFn: () => inboxApi.list(cursor),
+    queryKey: ['inbox', cursor, kind, unread],
+    queryFn: () => inboxApi.list(cursor, kind, unread),
     refetchInterval: 10000,
   });
   const mutation = useMutation({
@@ -37,6 +48,31 @@ export function InboxPage() {
           </button>
         }
       />
+      <div className="filter-grid">
+        <div className="field">
+          <label htmlFor="inbox-kind">Kind</label>
+          <Select
+            id="inbox-kind"
+            value={kind}
+            options={KINDS}
+            onChange={(next) => {
+              setKind(next);
+              setCursor(''); // a cursor from another filter would skip rows
+            }}
+          />
+        </div>
+        <label className="check-label">
+          <input
+            type="checkbox"
+            checked={unread}
+            onChange={(event) => {
+              setUnread(event.target.checked);
+              setCursor('');
+            }}
+          />{' '}
+          Unread only
+        </label>
+      </div>
       {mutation.error && <ErrorAlert error={mutation.error} />}
       {query.isPending ? (
         <LoadingSkeleton />
@@ -46,9 +82,15 @@ export function InboxPage() {
         <>
           <p role="status">{query.data.unread_count} unread</p>
           {!query.data.items.length ? (
-            <EmptyState title="All quiet here">
-              Committed transfer and schedule updates appear after worker delivery.
-            </EmptyState>
+            filtered ? (
+              <EmptyState title="Nothing matches">
+                Try another kind or include read items.
+              </EmptyState>
+            ) : (
+              <EmptyState title="All quiet here">
+                Committed transfer and schedule updates appear after worker delivery.
+              </EmptyState>
+            )
           ) : (
             <div className="recipient-grid">
               {query.data.items.map((row) => (
