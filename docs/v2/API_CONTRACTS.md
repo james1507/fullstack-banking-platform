@@ -25,6 +25,9 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | GET | `/transfer-templates` | Own templates ordered by name |
 | POST | `/transfer-templates` | `{name, source_account_id, destination_account_id, amount_vnd, memo}`; source must be own and not closed, destination open; 409 `TEMPLATE_EXISTS` (case-insensitive name) / `TEMPLATE_LIMIT` (50); recipient-lookup rate limit |
 | DELETE | `/transfer-templates/{id}` | Own template only; 204 |
+| GET | `/savings-goals` | Own goals with `account_name`, `account_status`, live `balance_vnd`, `reached` |
+| POST | `/savings-goals` | `{account_id, name, target_vnd, target_date?}`; own non-closed account; 409 `GOAL_EXISTS` (one per account) / `GOAL_LIMIT` (20) |
+| DELETE | `/savings-goals/{id}` | Own goal only; 204; the account and its money are untouched |
 | POST | `/notifications/{id}/read` | Idempotent mark-read; returns notification |
 | POST | `/notifications/read-all` | Own unread rows only; returns `{updated: count}` |
 | POST | `/ops/accounts/{id}/{freeze,unfreeze}` | OPERATIONS; reason CUSTOMER_REQUEST/RISK_REVIEW/TEST_INCIDENT; audited |

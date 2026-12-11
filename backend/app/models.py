@@ -1,8 +1,8 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String, func
+from sqlalchemy import BigInteger, Date, DateTime, ForeignKey, String, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -122,6 +122,15 @@ class TransferTemplate(Identity, Updated, Base):
     destination_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"))
     amount_vnd: Mapped[int] = mapped_column(BigInteger)
     memo: Mapped[str | None] = mapped_column(String(200))
+
+
+class SavingsGoal(Identity, Updated, Base):
+    __tablename__ = "savings_goals"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"), unique=True)
+    name: Mapped[str] = mapped_column(String(50))
+    target_vnd: Mapped[int] = mapped_column(BigInteger)
+    target_date: Mapped[date | None] = mapped_column(Date)
 
 
 class TransferSchedule(Identity, Updated, Base):

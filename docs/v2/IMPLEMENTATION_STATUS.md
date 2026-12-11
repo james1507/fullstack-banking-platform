@@ -76,6 +76,10 @@ Freeze/unfreeze, password change, single-device sign-out and "sign out other dev
 
 Migration 010 adds `transfer_templates` (amount and distinct-account checks, case-insensitive unique name per user). Customers save a template from the receipt of a transfer they sent and use it from a new Templates page; using one opens New transfer with source, recipient, amount and memo prefilled, and the normal review, idempotency key and confirmation still apply. Templates never move money themselves. Create/delete are audited. Tests: owner scoping, name trimming and uniqueness, exact max-safe amount, foreign source / unknown or same destination / bad input rejected, staff 403, limit, no transfer created; prefill link and URL prefill validation in the UI. Local checks: 159 backend, 89 frontend unit, ten Chromium E2E; save and use verified on the running stack.
 
+## M9 savings goals (11 December 2026)
+
+Migration 011 adds `savings_goals` (unique account, target 1..2^53−1, optional date). A goal stores only a target; progress is read from the linked account's balance, so there is no second money state and nothing new to reconcile. One goal per account prevents counting the same money twice. New Savings goals page with BigInt-safe percentages; "Add money" prefills New transfer from another active own account and is hidden when none exists. Create/delete audited. Tests: progress follows a real transfer, duplicate account 409, owner scoping, validation, closed account, limit, staff 403; UI percent precision, top-up link, account choice and target validation. Local checks: 162 backend, 93 frontend unit, ten Chromium E2E; created and viewed on the running stack.
+
 ## Next action
 
-Optional M9 savings goals and support module.
+Optional M9 support module; otherwise P1 hardening (incident catalogue, audit pagination in the UI).
