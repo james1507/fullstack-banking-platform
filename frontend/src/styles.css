@@ -111,6 +111,12 @@
   gap: 10px;
   align-items: start;
 }
+.filter-grid > .check-label {
+  align-self: end;
+  align-items: center;
+  min-height: 44px; /* same box as a neighbouring .field select */
+  margin-bottom: 22px;
+}
 .check-label input {
   width: auto;
   margin-top: 3px;

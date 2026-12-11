@@ -102,3 +102,14 @@ it('retries uncertain schedule creation with the same frozen intent key', async 
     vi.mocked(scheduleApi.create).mock.calls[1],
   );
 });
+it('filters the inbox by kind and unread state from the first page', async () => {
+  const user = userEvent.setup();
+  vi.mocked(inboxApi.list).mockResolvedValue({ items: [], unread_count: 0, next_cursor: null });
+  wrap(<InboxPage />);
+  expect(await screen.findByText('All quiet here')).toBeVisible();
+  await user.click(screen.getByRole('combobox', { name: 'Kind' }));
+  await user.click(await screen.findByRole('option', { name: 'Budget alerts' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Unread only' }));
+  await waitFor(() => expect(inboxApi.list).toHaveBeenLastCalledWith('', 'BUDGET_THRESHOLD', true));
+  expect(await screen.findByText('Nothing matches')).toBeVisible();
+});

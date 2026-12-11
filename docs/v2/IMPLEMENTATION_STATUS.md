@@ -64,6 +64,10 @@ Migration 009 adds `worker_heartbeats`; the worker upserts every 5 s. New operat
 
 `GET /ops/reconciliation` (operations and auditors) checks, in one repeatable-read snapshot, every balance against opening baseline + credits − debits, every transfer for exactly one matching debit and credit, and that total balances equal total openings. Read-only apart from a `RECONCILIATION_RUN` audit row; new Reconciliation page runs it on demand. Tests: clean ledger for both roles, customer 403, direct balance edit reported with exact difference and audited, one-legged transfer (pair trigger bypassed) reported as unbalanced and as an account mismatch. Local checks: 152 backend, 82 frontend unit, ten Chromium E2E; balanced result verified on the running stack.
 
+## M7 inbox filters (11 December 2026)
+
+`GET /notifications` accepts `kind` and `unread=true`; the badge count stays unfiltered. The inbox page has a kind select and an "Unread only" switch, and resets to the first page when a filter changes so a cursor from another filter is never reused. Tests: per-kind filtering, unread-only after reading one, unknown kind 422, query string only carries set filters, UI sends filters from page one. Local checks: 153 backend, 84 frontend unit, ten Chromium E2E; filters verified on the running stack.
+
 ## Next action
 
-Inbox kind/unread filters under M7, then the optional M9 modules.
+Optional M9 modules (savings goals, templates, support), and freeze/security notification kinds.
