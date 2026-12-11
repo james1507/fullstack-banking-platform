@@ -16,6 +16,7 @@ import {
   Bell,
   PieChart,
   Settings,
+  Scale,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -37,6 +38,7 @@ export function AppShell() {
       ['/scheduled-transfers', 'Schedules'],
       ['/notifications', 'Inbox'],
       ['/ops/queues', 'Background jobs'],
+      ['/ops/reconciliation', 'Reconciliation'],
       ['/ops', 'Account controls'],
       ['/audit', 'Audit trail'],
       ['/settings', 'Settings'],
@@ -102,9 +104,14 @@ export function AppShell() {
             </>
           )}
           {user?.role !== 'CUSTOMER' && (
-            <NavLink to="/audit">
-              <ShieldCheck size={19} /> Audit trail
-            </NavLink>
+            <>
+              <NavLink to="/ops/reconciliation">
+                <Scale size={19} /> Reconciliation
+              </NavLink>
+              <NavLink to="/audit">
+                <ShieldCheck size={19} /> Audit trail
+              </NavLink>
+            </>
           )}
           <NavLink to="/settings">
             <Settings size={19} /> Settings
