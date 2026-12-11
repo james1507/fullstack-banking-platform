@@ -99,8 +99,10 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
       destination_account_id: z.string().uuid().safeParse(params.get('recipient')).success
         ? params.get('recipient')!
         : '',
-      amount: '',
-      memo: '',
+      amount: /^[1-9][0-9]{0,15}$/.test(params.get('amount') ?? '')
+        ? Number(params.get('amount')).toLocaleString('en-US')
+        : '',
+      memo: (params.get('memo') ?? '').slice(0, 200),
     },
   });
   const preview = useMutation({

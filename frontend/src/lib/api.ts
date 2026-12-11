@@ -468,6 +468,25 @@ async function noContent(path: string, init: RequestInit) {
   const response = await authorized(path, init);
   if (!response.ok) await parse(response, z.never());
 }
+const templateSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  source_account_id: uuid,
+  destination_account_id: uuid,
+  amount_vnd: money.positive(),
+  memo: z.string().nullable(),
+  created_at: z.string().datetime({ offset: true }),
+});
+export type Template = z.infer<typeof templateSchema>;
+export const templatesApi = {
+  list: () => request('/transfer-templates', z.array(templateSchema)),
+  create: (payload: Omit<Template, 'id' | 'created_at'>) =>
+    request('/transfer-templates', templateSchema, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  remove: (id: string) => noContent(`/transfer-templates/${id}`, { method: 'DELETE' }),
+};
 export const settingsApi = {
   updateProfile: (payload: {
     display_name?: string;

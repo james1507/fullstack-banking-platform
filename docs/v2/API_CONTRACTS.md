@@ -22,6 +22,9 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | PATCH | `/scheduled-transfers/{id}` | Full future definition plus current `version`; cannot edit claimed run |
 | POST | `/scheduled-transfers/{id}/{pause,resume,cancel}` | `{ "version": 1, "confirmed": true }`; stale version 409 |
 | GET | `/notifications` | Owner-only keyset inbox; `cursor`, `page_size` 1–50, optional `kind` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`, `ACCOUNT_STATUS`, `SECURITY`; unknown kind 422) and `unread=true`. `unread_count` is always the unfiltered total |
+| GET | `/transfer-templates` | Own templates ordered by name |
+| POST | `/transfer-templates` | `{name, source_account_id, destination_account_id, amount_vnd, memo}`; source must be own and not closed, destination open; 409 `TEMPLATE_EXISTS` (case-insensitive name) / `TEMPLATE_LIMIT` (50); recipient-lookup rate limit |
+| DELETE | `/transfer-templates/{id}` | Own template only; 204 |
 | POST | `/notifications/{id}/read` | Idempotent mark-read; returns notification |
 | POST | `/notifications/read-all` | Own unread rows only; returns `{updated: count}` |
 | POST | `/ops/accounts/{id}/{freeze,unfreeze}` | OPERATIONS; reason CUSTOMER_REQUEST/RISK_REVIEW/TEST_INCIDENT; audited |

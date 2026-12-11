@@ -72,6 +72,10 @@ Migration 009 adds `worker_heartbeats`; the worker upserts every 5 s. New operat
 
 Freeze/unfreeze, password change, single-device sign-out and "sign out other devices" (only when something was revoked) queue an outbox event in the same transaction as their audit row; the worker renders the inbox text from that immutable audit event. These kinds cannot be muted and are only queued for customers. Inbox filter and "View details" links cover the new kinds. Tests: freeze reason wording, unfreeze, mute attempts rejected and other mutes not applied, security notices in order with no notice for an empty revoke, no outbox rows for staff. Local checks: 156 backend, 85 frontend unit, ten Chromium E2E; freeze/unfreeze delivered by the live worker.
 
+## M9 transfer templates (11 December 2026)
+
+Migration 010 adds `transfer_templates` (amount and distinct-account checks, case-insensitive unique name per user). Customers save a template from the receipt of a transfer they sent and use it from a new Templates page; using one opens New transfer with source, recipient, amount and memo prefilled, and the normal review, idempotency key and confirmation still apply. Templates never move money themselves. Create/delete are audited. Tests: owner scoping, name trimming and uniqueness, exact max-safe amount, foreign source / unknown or same destination / bad input rejected, staff 403, limit, no transfer created; prefill link and URL prefill validation in the UI. Local checks: 159 backend, 89 frontend unit, ten Chromium E2E; save and use verified on the running stack.
+
 ## Next action
 
-Optional M9 modules (savings goals, transfer templates, support).
+Optional M9 savings goals and support module.

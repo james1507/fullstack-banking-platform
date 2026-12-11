@@ -17,6 +17,7 @@ import {
   PieChart,
   Settings,
   Scale,
+  Bookmark,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -36,6 +37,7 @@ export function AppShell() {
       ['/statements', 'Statements'],
       ['/analytics', 'Insights'],
       ['/scheduled-transfers', 'Schedules'],
+      ['/templates', 'Templates'],
       ['/notifications', 'Inbox'],
       ['/ops/queues', 'Background jobs'],
       ['/ops/reconciliation', 'Reconciliation'],
@@ -87,6 +89,9 @@ export function AppShell() {
               </NavLink>
               <NavLink to="/scheduled-transfers">
                 <CalendarClock size={19} /> Schedules
+              </NavLink>
+              <NavLink to="/templates">
+                <Bookmark size={19} /> Templates
               </NavLink>
               <NavLink to="/notifications">
                 <Bell size={19} /> Inbox
