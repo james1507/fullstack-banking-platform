@@ -14,12 +14,14 @@ const KINDS = [
   { value: 'BUDGET_THRESHOLD', label: 'Budget alerts' },
   { value: 'ACCOUNT_STATUS', label: 'Account status' },
   { value: 'SECURITY', label: 'Security' },
+  { value: 'SUPPORT', label: 'Support replies' },
 ];
 const DETAILS: Record<string, string> = {
   SCHEDULE_OUTCOME: '/scheduled-transfers',
   BUDGET_THRESHOLD: '/analytics',
   ACCOUNT_STATUS: '/accounts',
   SECURITY: '/settings',
+  SUPPORT: '/support',
 };
 
 export function InboxPage() {

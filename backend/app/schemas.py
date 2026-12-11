@@ -150,6 +150,44 @@ class GoalOutput(BaseModel):
     created_at: datetime
 
 
+class SupportMessageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class TicketInput(SupportMessageInput):
+    subject: str = Field(min_length=1, max_length=100)
+    category: Literal["TRANSFER", "ACCOUNT", "OTHER"]
+    transfer_id: UUID | None = None
+
+
+class SupportMessageOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    from_staff: bool
+    body: str
+    created_at: datetime
+
+
+class TicketOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    subject: str
+    category: str
+    transfer_id: UUID | None
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class StaffTicketOutput(TicketOutput):
+    customer_name: str
+
+
+class TicketDetail(TicketOutput):
+    messages: list[SupportMessageOutput]
+
+
 class BeneficiaryOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
@@ -359,7 +397,7 @@ class MonthlyAnalytics(BaseModel):
 
 NotificationKind = Literal["TRANSFER_POSTED", "SCHEDULE_OUTCOME", "BUDGET_THRESHOLD"]
 # Account status and security notices cannot be muted, only filtered.
-InboxKind = NotificationKind | Literal["ACCOUNT_STATUS", "SECURITY"]
+InboxKind = NotificationKind | Literal["ACCOUNT_STATUS", "SECURITY", "SUPPORT"]
 
 
 class ProfileUpdate(BaseModel):

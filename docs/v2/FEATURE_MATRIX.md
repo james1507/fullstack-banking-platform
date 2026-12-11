@@ -25,7 +25,7 @@ Updated 12 November 2026. Status reflects executable implementation and tests, n
 | Incident regression evidence | PARTIAL | P1 | tests / runbooks | M1/M5/M8 | Actual process crash, duplication, overspend, refresh, stale review and delivery failure tests; full M8 catalog pending |
 | Transfer templates | EXISTS | P2 | optional modules | M9 | Owner-scoped named templates (max 50, unique name), saved from a sender's receipt; using one only prefills the normal review-and-confirm transfer |
 | Savings goals | EXISTS | P2 | optional modules | M9 | One goal per own open account (max 20); progress is that account's live balance, so no extra money state to reconcile; top-up link prefills a normal transfer from another own account |
-| Support module | MISSING | P2 | optional modules | M9 | Deferred; no placeholder routes |
+| Support module | EXISTS | P2 | optional modules | M9 | Customer requests (optionally about a transfer they sent or received), staff/customer thread, OPEN/ANSWERED/CLOSED, operations queue oldest-first, staff reply sends a non-mutable inbox notice, max 5 open per customer, all actions audited |
 | Migration/backup rehearsal | EXISTS | P0 | Alembic / scripts | M2/M4/M5 | Seeded V1 upgrade test and actual disposable restore preserve balances/posting counts |
 | Local CI / screenshots / engineering docs | PARTIAL | P0 | delivery | M10 | Real checks/captures and current docs; remote Actions, contract drift automation, performance/accessibility breadth pending |
 

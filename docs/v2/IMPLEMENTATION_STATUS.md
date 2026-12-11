@@ -84,6 +84,10 @@ Migration 011 adds `savings_goals` (unique account, target 1..2^53−1, optional
 
 `GET /audit/events` gains `action` and `target_id` filters that combine with the existing keyset cursor. The Audit page now pages 50 at a time (older/newer), filters by action or target UUID with local validation, restarts paging when filters change, and shows each event's safe metadata. Tests: filtered keyset paging returns the same rows as one filtered call, target filter order, bad filter values 422; UI paging cursors, Newer/Older states, filter validation and reset. Local checks: 163 backend, 95 frontend unit, ten Chromium E2E; filter verified on the running stack as the auditor.
 
+## M9 support (11 December 2026)
+
+Migration 012 adds `support_tickets` and `support_messages`. Customers open a request (optionally about a transfer they sent or received, linked from its receipt), reply, and close it; operations work a queue ordered oldest-first, reply and close. Ticket rows are locked for each message; statuses move OPEN ⇄ ANSWERED → CLOSED; closed requests reject replies. A staff reply queues a `SUPPORT` inbox notice through the existing audit + outbox path. Customers never see staff identities. All actions audited. Tests: full thread and status flow with worker-delivered notice, privacy across customers, validation, role denial, receiver may attach a transfer, open-ticket limit; UI receipt-linked request, malformed link ignored, staff reply path, closed state. Local checks: 167 backend, 99 frontend unit, ten Chromium E2E; open → staff reply → inbox notice verified on the running stack.
+
 ## Next action
 
-Optional M9 support module; P1 incident catalogue; bounded schedule lists could get paging.
+M9 is complete. Remaining: the P1 interactive incident catalogue (needs a decision on shipping a dev-only fault endpoint), paging for schedule lists, and refreshing INCIDENT_RUNBOOKS for the now-existing requeue UI.

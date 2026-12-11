@@ -1071,6 +1071,7 @@ tr:last-child td {
   margin-bottom: 9px;
 }
 .field input,
+.field textarea,
 .search-field {
   width: 100%;
   border: 1px solid #dfe6da;
@@ -2337,4 +2338,25 @@ a.stat {
 .success-text {
   color: #2f5d2a;
   font-weight: 600;
+}
+
+.field textarea {
+  resize: vertical;
+  font: inherit;
+}
+.support-thread {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.support-thread li {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f6f8f3;
+  white-space: pre-wrap;
+}
+.support-thread li.from-staff {
+  background: #edf3e8;
+  border-left: 3px solid #3f6b35;
 }

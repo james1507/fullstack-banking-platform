@@ -612,6 +612,9 @@ export function ReceiptPage() {
         {accounts.data?.some((account) => account.id === t.source_account_id) && (
           <SaveTemplate transfer={t} />
         )}
+        <Link className="text-link" to={`/support?transfer=${t.id}`}>
+          Get help with this transfer
+        </Link>
         <Link className="text-link receipt-home" to="/">
           Back to overview
         </Link>
