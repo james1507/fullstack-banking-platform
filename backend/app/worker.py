@@ -19,6 +19,8 @@ from app.accounts import audit
 from app.db import SessionLocal
 from app.errors import APIError
 from app.models import (
+    Account,
+    AuditEvent,
     Budget,
     BudgetAlert,
     Category,
@@ -154,6 +156,38 @@ def execute_occurrence(row_id, token, now):
         # Money, saved idempotency, occurrence ack and event commit together.
 
 
+FREEZE_REASONS = {
+    "CUSTOMER_REQUEST": "at your request",
+    "RISK_REVIEW": "for a risk review",
+    "TEST_INCIDENT": "for a controlled test",
+}
+
+
+def describe_audit(db, event):
+    meta = event.safe_metadata
+    if event.action in ("ACCOUNT_FROZEN", "ACCOUNT_UNFROZEN"):
+        number = db.scalar(select(Account.account_number).where(Account.id == event.target_id))
+        if event.action == "ACCOUNT_UNFROZEN":
+            return "Account unfrozen", f"Outgoing transfers from {number} are available again."
+        why = FREEZE_REASONS.get(meta.get("reason"), "by operations")
+        return (
+            "Account frozen",
+            f"Outgoing transfers from {number} are paused {why}. Incoming money still arrives.",
+        )
+    if event.action == "PASSWORD_CHANGED":
+        others = meta.get("revoked_sessions", 0)
+        return (
+            "Password changed",
+            f"Your password was changed and {others} other device(s) were signed out. "
+            "If this was not you, contact the bank.",
+        )
+    count = meta.get("revoked_sessions", 1)  # SESSION_REVOKED signs out exactly one
+    return (
+        "Device signed out",
+        f"{count} device(s) were signed out of your account from Settings.",
+    )
+
+
 def deliver_event(row_id, token, now):
     with SessionLocal.begin() as db:
         row = db.scalar(select(OutboxEvent).where(OutboxEvent.id == row_id).with_for_update())
@@ -180,6 +214,8 @@ def deliver_event(row_id, token, now):
                 body = (
                     "View schedule execution history for the committed outcome or rejection reason."
                 )
+            if row.kind in ("ACCOUNT_STATUS", "SECURITY"):
+                title, body = describe_audit(db, db.get(AuditEvent, row.entity_id))
             if row.kind == "BUDGET_THRESHOLD":
                 alert = db.get(BudgetAlert, row.entity_id)
                 if alert is None:  # budget or category was deleted before delivery

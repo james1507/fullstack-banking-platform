@@ -113,3 +113,26 @@ it('filters the inbox by kind and unread state from the first page', async () =>
   await waitFor(() => expect(inboxApi.list).toHaveBeenLastCalledWith('', 'BUDGET_THRESHOLD', true));
   expect(await screen.findByText('Nothing matches')).toBeVisible();
 });
+it('links account status and security notices to the page that explains them', async () => {
+  const at = '2026-12-11T02:00:00+00:00';
+  const notice = (id: string, kind: string, title: string) => ({
+    id,
+    kind,
+    title,
+    body: 'Body',
+    entity_id: '00000000-0000-4000-8000-0000000000a9',
+    read_at: null,
+    created_at: at,
+  });
+  vi.mocked(inboxApi.list).mockResolvedValue({
+    items: [
+      notice('00000000-0000-4000-8000-0000000000a1', 'ACCOUNT_STATUS', 'Account frozen'),
+      notice('00000000-0000-4000-8000-0000000000a2', 'SECURITY', 'Password changed'),
+    ],
+    unread_count: 2,
+    next_cursor: null,
+  });
+  wrap(<InboxPage />);
+  const links = await screen.findAllByRole('link', { name: 'View details' });
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/accounts', '/settings']);
+});

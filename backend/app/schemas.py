@@ -315,6 +315,8 @@ class MonthlyAnalytics(BaseModel):
 
 
 NotificationKind = Literal["TRANSFER_POSTED", "SCHEDULE_OUTCOME", "BUDGET_THRESHOLD"]
+# Account status and security notices cannot be muted, only filtered.
+InboxKind = NotificationKind | Literal["ACCOUNT_STATUS", "SECURITY"]
 
 
 class ProfileUpdate(BaseModel):

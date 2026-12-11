@@ -68,6 +68,10 @@ Migration 009 adds `worker_heartbeats`; the worker upserts every 5 s. New operat
 
 `GET /notifications` accepts `kind` and `unread=true`; the badge count stays unfiltered. The inbox page has a kind select and an "Unread only" switch, and resets to the first page when a filter changes so a cursor from another filter is never reused. Tests: per-kind filtering, unread-only after reading one, unknown kind 422, query string only carries set filters, UI sends filters from page one. Local checks: 153 backend, 84 frontend unit, ten Chromium E2E; filters verified on the running stack.
 
+## M7 account and security notices (11 December 2026)
+
+Freeze/unfreeze, password change, single-device sign-out and "sign out other devices" (only when something was revoked) queue an outbox event in the same transaction as their audit row; the worker renders the inbox text from that immutable audit event. These kinds cannot be muted and are only queued for customers. Inbox filter and "View details" links cover the new kinds. Tests: freeze reason wording, unfreeze, mute attempts rejected and other mutes not applied, security notices in order with no notice for an empty revoke, no outbox rows for staff. Local checks: 156 backend, 85 frontend unit, ten Chromium E2E; freeze/unfreeze delivered by the live worker.
+
 ## Next action
 
-Optional M9 modules (savings goals, templates, support), and freeze/security notification kinds.
+Optional M9 modules (savings goals, transfer templates, support).

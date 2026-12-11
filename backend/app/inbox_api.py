@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import APIError
 from app.models import Notification, User
-from app.schemas import InboxOutput, NotificationKind, NotificationOutput
+from app.schemas import InboxKind, InboxOutput, NotificationOutput
 from app.security import require_roles
 
 router = APIRouter(prefix="/api/v1/notifications", tags=["inbox"])
@@ -36,7 +36,7 @@ def inbox(
     db: DB,
     cursor: str = Query("", max_length=36),
     page_size: int = Query(20, ge=1, le=50),
-    kind: NotificationKind | None = None,
+    kind: InboxKind | None = None,
     unread: bool = False,
 ):
     query = select(Notification).where(Notification.user_id == user.id)

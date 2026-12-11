@@ -231,7 +231,8 @@ export function SettingsPage() {
         <section className="panel settings-panel">
           <h2>Inbox notifications</h2>
           <p className="muted">
-            Turned-off kinds are skipped when delivered; the event itself is still recorded.
+            Turned-off kinds are skipped when delivered; the event itself is still recorded. Account
+            status and security notices are always delivered.
           </p>
           {KINDS.map(([kind, label, help]) => (
             <label key={kind} className="check-label">
