@@ -253,7 +253,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
-  audit: () => request('/audit/events', z.array(auditSchema)),
+  audit: (filters: { before?: string; action?: string; target_id?: string } = {}) =>
+    request(
+      `/audit/events?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value))}`,
+      z.array(auditSchema),
+    ),
   searchTransfers: (params: string) => request(`/transfers/search?${params}`, cursorHistorySchema),
   statementSummary: (id: string, params: string) =>
     request(`/accounts/${id}/statement/summary?${params}`, statementSchema),
