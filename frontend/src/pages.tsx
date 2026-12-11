@@ -34,6 +34,7 @@ import {
 import { Select } from './components/Select';
 import { TransferForm } from './TransferForm';
 import { DashboardKpis } from './AnalyticsPage';
+import { SaveTemplate } from './TemplatesPage';
 
 const loginSchema = z.object({
   email: z.email('Enter a valid email address.'),
@@ -551,6 +552,7 @@ export function ReceiptPage() {
   const { id } = useParams();
   const location = useLocation();
   const query = useQuery({ queryKey: ['receipt', id], queryFn: () => api.receipt(id!) });
+  const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.accounts });
   if (query.isPending) return <LoadingSkeleton />;
   if (query.error) return <ErrorAlert error={query.error} retry={() => void query.refetch()} />;
   const t = query.data;
@@ -606,6 +608,10 @@ export function ReceiptPage() {
         <button className="button secondary" onClick={() => window.print()}>
           Print receipt
         </button>
+        {/* Only the sender can repeat this transfer. */}
+        {accounts.data?.some((account) => account.id === t.source_account_id) && (
+          <SaveTemplate transfer={t} />
+        )}
         <Link className="text-link receipt-home" to="/">
           Back to overview
         </Link>

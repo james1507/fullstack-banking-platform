@@ -114,6 +114,16 @@ class Beneficiary(Identity, Updated, Base):
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class TransferTemplate(Identity, Updated, Base):
+    __tablename__ = "transfer_templates"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str] = mapped_column(String(50))
+    source_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"))
+    destination_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"))
+    amount_vnd: Mapped[int] = mapped_column(BigInteger)
+    memo: Mapped[str | None] = mapped_column(String(200))
+
+
 class TransferSchedule(Identity, Updated, Base):
     __tablename__ = "transfer_schedules"
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)

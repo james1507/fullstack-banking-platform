@@ -34,6 +34,7 @@ from app.schemas import (
     UserOutput,
 )
 from app.settings_api import router as settings_router
+from app.templates_api import router as templates_router
 from app.transfers import execute_transfer
 from app.v2 import router as v2_router
 
@@ -65,6 +66,7 @@ app.include_router(inbox_router)
 app.include_router(analytics_router)
 app.include_router(settings_router)
 app.include_router(ops_router)
+app.include_router(templates_router)
 
 
 @app.exception_handler(OperationalError)

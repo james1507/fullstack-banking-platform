@@ -48,6 +48,7 @@
   .app-footer,
   .receipt-wrap > a,
   .receipt .button,
+  .save-template,
   .receipt-home {
     display: none !important;
   }
@@ -2319,4 +2320,16 @@ a.stat {
   color: #687961;
   font-size: 12px;
   margin-top: 4px;
+}
+
+.save-template {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 10px;
+  width: 100%;
+  text-align: left;
+}
+.save-template label,
+.save-template [role='alert'] {
+  grid-column: 1 / -1;
 }

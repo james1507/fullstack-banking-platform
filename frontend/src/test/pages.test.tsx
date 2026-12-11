@@ -32,7 +32,7 @@ const account: Account = {
   daily_outgoing_limit_vnd: null,
   closed_at: null,
 };
-function wrap(element: React.ReactNode) {
+function wrap(element: React.ReactNode, url = '/') {
   return render(
     <QueryClientProvider
       client={
@@ -41,7 +41,7 @@ function wrap(element: React.ReactNode) {
         })
       }
     >
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="*" element={element} />
         </Routes>
@@ -111,6 +111,22 @@ describe('Transfer', () => {
       expect.objectContaining({ amount_vnd: 150000 }),
       expect.any(String),
     );
+  });
+  it('prefills a template from the URL but still requires review', async () => {
+    const user = userEvent.setup();
+    const query = new URLSearchParams({
+      source: account.id,
+      recipient: '00000000-0000-4000-8000-000000000002',
+      amount: '9007199254740991',
+      memo: 'Rent',
+    });
+    wrap(<TransferForm accounts={[account]} />, `/transfers/new?${query}`);
+    expect(screen.getByLabelText('Amount')).toHaveValue('9,007,199,254,740,991');
+    expect(screen.getByLabelText(/Memo/)).toHaveValue('Rent');
+    expect(api.transfer).not.toHaveBeenCalled();
+    await user.clear(screen.getByLabelText('Amount'));
+    wrap(<TransferForm accounts={[account]} />, '/transfers/new?amount=-5&memo=');
+    expect(screen.getAllByLabelText('Amount').at(-1)).toHaveValue('');
   });
   it('preserves original key and payload on uncertain retry', async () => {
     const user = userEvent.setup();

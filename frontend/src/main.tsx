@@ -10,6 +10,7 @@ import { SchedulesPage, NewSchedulePage, ScheduleDetailPage } from './SchedulePa
 import { InboxPage } from './InboxPage';
 import { AnalyticsPage } from './AnalyticsPage';
 import { SettingsPage } from './SettingsPage';
+import { TemplatesPage } from './TemplatesPage';
 import { AppShell } from './components/AppShell';
 import {
   AboutPage,
@@ -44,6 +45,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="statements" element={<StatementsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="scheduled-transfers" element={<SchedulesPage />} />
+                <Route path="templates" element={<TemplatesPage />} />
                 <Route path="scheduled-transfers/new" element={<NewSchedulePage />} />
                 <Route path="scheduled-transfers/:id" element={<ScheduleDetailPage />} />
                 <Route path="notifications" element={<InboxPage />} />

@@ -107,6 +107,28 @@ class BeneficiaryUpdate(BaseModel):
     nickname: str = Field(min_length=1, max_length=100)
 
 
+class TemplateInput(TransferInput):
+    name: str = Field(min_length=1, max_length=50)
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value):
+        if not value.strip():
+            raise ValueError("Name is required.")
+        return value.strip()
+
+
+class TemplateOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    source_account_id: UUID
+    destination_account_id: UUID
+    amount_vnd: int
+    memo: str | None
+    created_at: datetime
+
+
 class BeneficiaryOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
