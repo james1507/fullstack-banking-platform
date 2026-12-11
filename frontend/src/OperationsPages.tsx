@@ -76,14 +76,24 @@ export function OperationsPage() {
   );
 }
 
+const AUDIT_PAGE = 50;
+
 export function AuditPage() {
-  const query = useQuery({ queryKey: ['audit'], queryFn: api.audit });
+  const [filters, setFilters] = useState({ action: '', target_id: '' });
+  // Cursors of the pages already passed, so "Newer" can step back.
+  const [cursors, setCursors] = useState<string[]>([]);
+  const before = cursors.at(-1) ?? '';
+  const query = useQuery({
+    queryKey: ['audit', filters, before],
+    queryFn: () => api.audit({ ...filters, before }),
+  });
+  const [formError, setFormError] = useState('');
   return (
     <>
       <PageHeading
         eyebrow="READ-ONLY · AUDIT TRAIL"
         title="Actions, accounted for."
-        description="Latest 50 durable events. UTC timestamps are displayed in your browser timezone; request IDs link actions to API logs."
+        description="Every durable event, newest first, 50 per page. UTC timestamps are displayed in your browser timezone; request IDs link actions to API logs."
         action={
           <button
             className="button secondary"
@@ -94,22 +104,73 @@ export function AuditPage() {
           </button>
         }
       />
+      <section className="panel settings-panel">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const action = String(data.get('action')).trim().toUpperCase();
+            const target = String(data.get('target')).trim();
+            if (action && !/^[A-Z_]{1,50}$/.test(action))
+              return setFormError('Action uses letters and underscores, e.g. ACCOUNT_FROZEN.');
+            if (
+              target &&
+              !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target)
+            )
+              return setFormError('Target ID must be a full UUID.');
+            setFormError('');
+            setCursors([]);
+            setFilters({ action, target_id: target });
+          }}
+        >
+          <div className="filter-grid">
+            <div className="field">
+              <label htmlFor="audit-action">Action</label>
+              <input id="audit-action" name="action" placeholder="TRANSFER_POSTED" maxLength={50} />
+            </div>
+            <div className="field">
+              <label htmlFor="audit-target">Target ID</label>
+              <input id="audit-target" name="target" placeholder="Account, transfer or user UUID" />
+            </div>
+          </div>
+          {formError && <ErrorAlert error={new Error(formError)} />}
+          <div className="action-row">
+            <button className="button primary">Apply filters</button>
+            <button
+              type="reset"
+              className="button secondary"
+              onClick={() => {
+                setFormError('');
+                setCursors([]);
+                setFilters({ action: '', target_id: '' });
+              }}
+            >
+              Clear
+            </button>
+          </div>
+        </form>
+      </section>
       <section className="panel transactions-panel">
         {query.isPending ? (
           <LoadingSkeleton />
         ) : query.error ? (
           <ErrorAlert error={query.error} retry={() => void query.refetch()} />
         ) : !query.data.length ? (
-          <EmptyState title="No audit events yet">
+          <EmptyState
+            title={
+              filters.action || filters.target_id ? 'No matching events' : 'No audit events yet'
+            }
+          >
             Account actions and committed transfers appear here.
           </EmptyState>
         ) : (
           <div className="table-scroll">
-            <table>
+            <table aria-label="Audit events">
               <thead>
                 <tr>
                   <th>Action / date</th>
                   <th>Target</th>
+                  <th>Details</th>
                   <th>Outcome</th>
                   <th>Correlation</th>
                 </tr>
@@ -125,6 +186,13 @@ export function AuditPage() {
                       {event.target_type}
                       <code className="break-id">{event.target_id}</code>
                     </td>
+                    <td>
+                      {Object.keys(event.safe_metadata).length ? (
+                        <code className="break-id">{JSON.stringify(event.safe_metadata)}</code>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
                     <td>{event.outcome}</td>
                     <td>
                       <code className="break-id">{event.request_id}</code>
@@ -135,6 +203,23 @@ export function AuditPage() {
             </table>
           </div>
         )}
+        <div className="action-row">
+          <button
+            className="button secondary"
+            disabled={!cursors.length}
+            onClick={() => setCursors((list) => list.slice(0, -1))}
+          >
+            Newer events
+          </button>
+          <button
+            className="button secondary"
+            // A full page may have more behind it; a short page is the end.
+            disabled={(query.data?.length ?? 0) < AUDIT_PAGE}
+            onClick={() => setCursors((list) => [...list, query.data!.at(-1)!.id])}
+          >
+            Older events
+          </button>
+        </div>
       </section>
     </>
   );

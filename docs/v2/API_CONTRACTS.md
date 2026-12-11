@@ -31,7 +31,7 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | POST | `/notifications/{id}/read` | Idempotent mark-read; returns notification |
 | POST | `/notifications/read-all` | Own unread rows only; returns `{updated: count}` |
 | POST | `/ops/accounts/{id}/{freeze,unfreeze}` | OPERATIONS; reason CUSTOMER_REQUEST/RISK_REVIEW/TEST_INCIDENT; audited |
-| GET | `/audit/events` | OPERATIONS/AUDITOR; limit 1–100, optional `before` event UUID |
+| GET | `/audit/events` | OPERATIONS/AUDITOR; limit 1–100, optional `before` event UUID (keyset), `action` (`^[A-Z_]{1,50}$`) and `target_id` UUID filters that combine with the cursor |
 
 ## Search and statements
 
@@ -107,4 +107,4 @@ Envelope remains `{error:{code,message,details,request_id}}`. Header `X-Request-
 
 New stable codes include `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_NOT_EMPTY`, `ACCOUNT_HAS_SCHEDULES`, `TRANSFER_LIMIT_EXCEEDED`, `TRANSFER_LIMIT_INVALID`, `RECIPIENT_UNAVAILABLE`, `BENEFICIARY_EXISTS`, `INVALID_CURSOR`, `INVALID_LOCAL_TIME`, `INVALID_SCHEDULE_START`, `INVALID_RECURRENCE`, `STALE_VERSION`, `SCHEDULE_BUSY`, `SCHEDULE_TERMINAL`, `INVALID_SCHEDULE_STATE`, `SCHEDULE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`. See source for exact statement validation codes. Transient connection/pool failures return sanitized `503 SERVICE_UNAVAILABLE`. Unknown money outcomes must retain original key/payload; absence from lookup is not proof no in-flight commit exists.
 
-Current limitations: audit UI displays latest 50 although API supports `before`; schedule list/history are bounded rather than paginated. No alternate contracts are silently advertised as live.
+Current limitations: schedule list/history are bounded rather than paginated. No alternate contracts are silently advertised as live.

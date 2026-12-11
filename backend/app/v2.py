@@ -242,9 +242,18 @@ def unfreeze(account_id: uuid.UUID, payload: FreezeInput, user: Operator, db: DB
 
 @router.get("/audit/events", response_model=list[AuditOutput])
 def audit_events(
-    user: Auditor, db: DB, limit: int = Query(50, ge=1, le=100), before: uuid.UUID | None = None
+    user: Auditor,
+    db: DB,
+    limit: int = Query(50, ge=1, le=100),
+    before: uuid.UUID | None = None,
+    action: str | None = Query(None, pattern=r"^[A-Z_]{1,50}$"),
+    target_id: uuid.UUID | None = None,
 ):
     query = select(AuditEvent)
+    if action:
+        query = query.where(AuditEvent.action == action)
+    if target_id:
+        query = query.where(AuditEvent.target_id == target_id)
     if before is not None:
         anchor = db.get(AuditEvent, before)
         if anchor is None:
