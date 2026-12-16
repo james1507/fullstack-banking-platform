@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -35,6 +35,7 @@ from app.schemas import (
     CategoryInput,
     CategoryOutput,
     MonthlyAnalytics,
+    MonthTotals,
 )
 from app.security import require_roles
 
@@ -337,3 +338,40 @@ def monthly(
         ],
         "items": items,
     }
+
+
+def recent_months(today, count):
+    """The `count` calendar months ending with today's, oldest first."""
+    index = today.year * 12 + today.month - 1
+    return [f"{i // 12:04d}-{i % 12 + 1:02d}" for i in range(index - count + 1, index + 1)]
+
+
+@router.get("/analytics/trend", response_model=list[MonthTotals])
+def trend(user: Customer, db: DB, months: int = Query(6, ge=1, le=12)):
+    """Monthly spending/income across all owned accounts in the user's timezone."""
+    zone = timezone_for(user.timezone)
+    labels = recent_months(datetime.now(zone).date(), months)
+    start, _ = month_bounds(labels[0], user.timezone)
+    _, end = month_bounds(labels[-1], user.timezone)
+    owned = select(Account.id).where(Account.user_id == user.id)
+    out = Transfer.source_account_id.in_(owned) & Transfer.destination_account_id.not_in(owned)
+    into = Transfer.destination_account_id.in_(owned) & Transfer.source_account_id.not_in(owned)
+    month = func.to_char(func.timezone(user.timezone, Transfer.created_at), "YYYY-MM")
+    rows = db.execute(
+        select(
+            month,
+            func.sum(case((out, Transfer.amount_vnd), else_=0)),
+            func.sum(case((into, Transfer.amount_vnd), else_=0)),
+        )
+        .where(out | into, Transfer.created_at >= start, Transfer.created_at < end)
+        .group_by(month)
+    ).all()
+    found = {label: (spent, earned) for label, spent, earned in rows}
+    return [
+        {
+            "month": label,
+            "spending_vnd": str(found.get(label, (0, 0))[0]),
+            "income_vnd": str(found.get(label, (0, 0))[1]),
+        }
+        for label in labels
+    ]

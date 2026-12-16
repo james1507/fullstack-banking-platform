@@ -33,7 +33,7 @@ import {
 } from './components/ui';
 import { Select } from './components/Select';
 import { TransferForm } from './TransferForm';
-import { DashboardKpis } from './AnalyticsPage';
+import { DashboardKpis, SpendingTrend } from './AnalyticsPage';
 import { SaveTemplate } from './TemplatesPage';
 
 const loginSchema = z.object({
@@ -266,6 +266,7 @@ export function DashboardPage() {
             </div>
           </div>
           <DashboardKpis timezone={user?.timezone || 'Asia/Ho_Chi_Minh'} />
+          <SpendingTrend />
           <section className="panel transactions-panel">
             <div className="section-heading">
               <div>

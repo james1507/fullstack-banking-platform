@@ -380,6 +380,12 @@ class BudgetStatus(BaseModel):
     spent_vnd: str
 
 
+class MonthTotals(BaseModel):
+    month: str
+    spending_vnd: str
+    income_vnd: str
+
+
 class MonthlyAnalytics(BaseModel):
     month: str
     timezone: str
