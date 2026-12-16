@@ -3,14 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { NewSchedulePage } from '../SchedulePages';
+import { NewSchedulePage, SchedulesPage } from '../SchedulePages';
 import { InboxPage } from '../InboxPage';
 import { api, scheduleApi, inboxApi, APIError } from '../lib/api';
 vi.mock('../auth', () => ({ useAuth: () => ({ user: { timezone: 'Asia/Ho_Chi_Minh' } }) }));
 vi.mock('../lib/api', async (original) => ({
   ...(await original<typeof import('../lib/api')>()),
   api: { accounts: vi.fn() },
-  scheduleApi: { create: vi.fn() },
+  scheduleApi: { create: vi.fn(), list: vi.fn() },
   inboxApi: { list: vi.fn(), readAll: vi.fn() },
 }));
 function wrap(element: React.ReactNode) {
@@ -135,4 +135,36 @@ it('links account status and security notices to the page that explains them', a
   wrap(<InboxPage />);
   const links = await screen.findAllByRole('link', { name: 'View details' });
   expect(links.map((link) => link.getAttribute('href'))).toEqual(['/accounts', '/settings']);
+});
+it('pages schedules with the last id as cursor and steps back', async () => {
+  const user = userEvent.setup();
+  const plan = (n: number) => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    user_id: '10000000-0000-4000-8000-000000000001',
+    source_account_id: '00000000-0000-4000-8000-000000000001',
+    destination_account_id: '00000000-0000-4000-8000-000000000002',
+    amount_vnd: 1000,
+    memo: `plan ${n}`,
+    timezone: 'UTC',
+    starts_local: '2026-12-20T09:00:00',
+    recurrence: 'ONCE' as const,
+    max_runs: 1,
+    runs_completed: 0,
+    status: 'ACTIVE' as const,
+    next_run_at: null,
+    version: 1,
+    created_at: '2026-12-11T02:00:00+00:00',
+    updated_at: '2026-12-11T02:00:00+00:00',
+  });
+  vi.mocked(scheduleApi.list).mockImplementation(async ({ before } = {}) =>
+    before ? [plan(51)] : Array.from({ length: 50 }, (_, i) => plan(i + 1)),
+  );
+  wrap(<SchedulesPage />);
+  expect(await screen.findByText('plan 1')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Older schedules' }));
+  await waitFor(() => expect(scheduleApi.list).toHaveBeenLastCalledWith({ before: plan(50).id }));
+  expect(await screen.findByText('plan 51')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Older schedules' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Newer schedules' }));
+  expect(await screen.findByText('plan 1')).toBeVisible();
 });

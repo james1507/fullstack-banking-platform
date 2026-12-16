@@ -15,14 +15,57 @@ import { PageHeading } from './pages';
 import { Select } from './components/Select';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
 
+const PAGE = 50;
+
+function Pager({
+  cursors,
+  setCursors,
+  lastId,
+  full,
+  newer,
+  older,
+}: {
+  cursors: string[];
+  setCursors: (update: (list: string[]) => string[]) => void;
+  lastId?: string;
+  full: boolean;
+  newer: string;
+  older: string;
+}) {
+  return (
+    <div className="action-row">
+      <button
+        className="button secondary"
+        disabled={!cursors.length}
+        onClick={() => setCursors((list) => list.slice(0, -1))}
+      >
+        {newer}
+      </button>
+      <button
+        className="button secondary"
+        // A short page is the end; a full page may have more behind it.
+        disabled={!full || !lastId}
+        onClick={() => setCursors((list) => [...list, lastId!])}
+      >
+        {older}
+      </button>
+    </div>
+  );
+}
+
 export function SchedulesPage() {
-  const query = useQuery({ queryKey: ['schedules'], queryFn: scheduleApi.list });
+  const [cursors, setCursors] = useState<string[]>([]);
+  const before = cursors.at(-1) ?? '';
+  const query = useQuery({
+    queryKey: ['schedules', 'page', before],
+    queryFn: () => scheduleApi.list({ before }),
+  });
   return (
     <>
       <PageHeading
         eyebrow="PLANS WITH A CLEAR NEXT STEP"
         title="Scheduled transfers."
-        description="One-time, weekly or monthly internal transfers. Funds move only when a due run succeeds. Latest 200 schedules."
+        description="One-time, weekly or monthly internal transfers. Funds move only when a due run succeeds. Newest first, 50 per page."
         action={
           <Link className="button primary" to="/scheduled-transfers/new">
             Create schedule
@@ -61,6 +104,14 @@ export function SchedulesPage() {
           ))}
         </div>
       )}
+      <Pager
+        cursors={cursors}
+        setCursors={setCursors}
+        lastId={query.data?.at(-1)?.id}
+        full={(query.data?.length ?? 0) >= PAGE}
+        newer="Newer schedules"
+        older="Older schedules"
+      />
     </>
   );
 }
@@ -303,9 +354,11 @@ export function ScheduleDetailPage() {
   const [editing, setEditing] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const cache = useQueryClient();
+  const [cursors, setCursors] = useState<string[]>([]);
+  const before = cursors.at(-1) ?? '';
   const query = useQuery({
-    queryKey: ['schedule', id],
-    queryFn: () => scheduleApi.detail(id),
+    queryKey: ['schedule', id, before],
+    queryFn: () => scheduleApi.detail(id, before),
     refetchInterval: 5000,
   });
   async function refresh() {
@@ -330,7 +383,7 @@ export function ScheduleDetailPage() {
       <PageHeading
         eyebrow={`${row.status} · ${row.recurrence}`}
         title="Schedule details."
-        description="Latest 50 occurrences. Times below display in your browser timezone; plan follows its named IANA timezone."
+        description="Occurrences newest first, 50 per page. Times below display in your browser timezone; plan follows its named IANA timezone."
         action={
           <Link className="button secondary" to="/scheduled-transfers">
             All schedules
@@ -423,6 +476,14 @@ export function ScheduleDetailPage() {
             </tbody>
           </table>
         </div>
+        <Pager
+          cursors={cursors}
+          setCursors={setCursors}
+          lastId={query.data.occurrences.at(-1)?.id}
+          full={query.data.occurrences.length >= PAGE}
+          newer="Newer runs"
+          older="Older runs"
+        />
       </section>
     </>
   );

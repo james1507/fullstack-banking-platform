@@ -17,8 +17,8 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | GET | `/transfers/search` | Fixed newest-first keyset search; existing page endpoint preserved |
 | GET | `/accounts/{id}/statement/summary` | Reconciled totals and metadata; decimal-string VND |
 | GET | `/accounts/{id}/statement` | Owner-scoped, audited UTF-8 CSV attachment |
-| GET/POST | `/scheduled-transfers` | Latest 200 owned plans / create validated plan without debit, 201 |
-| GET | `/scheduled-transfers/{id}` | Plan + latest 50 occurrence outcomes |
+| GET/POST | `/scheduled-transfers` | Owned plans newest first, keyset paged (`limit` 1–100, default 50, `before` schedule UUID, optional `status`) / create validated plan without debit, 201 |
+| GET | `/scheduled-transfers/{id}` | Plan + occurrence outcomes newest first, keyset paged (`limit` 1–100, default 50, `before` occurrence UUID of this plan) |
 | PATCH | `/scheduled-transfers/{id}` | Full future definition plus current `version`; cannot edit claimed run |
 | POST | `/scheduled-transfers/{id}/{pause,resume,cancel}` | `{ "version": 1, "confirmed": true }`; stale version 409 |
 | GET | `/notifications` | Owner-only keyset inbox; `cursor`, `page_size` 1–50, optional `kind` (`TRANSFER_POSTED`, `SCHEDULE_OUTCOME`, `BUDGET_THRESHOLD`, `ACCOUNT_STATUS`, `SECURITY`; unknown kind 422) and `unread=true`. `unread_count` is always the unfiltered total |
@@ -112,4 +112,4 @@ Envelope remains `{error:{code,message,details,request_id}}`. Header `X-Request-
 
 New stable codes include `ACCOUNT_NOT_ACTIVE`, `ACCOUNT_NOT_EMPTY`, `ACCOUNT_HAS_SCHEDULES`, `TRANSFER_LIMIT_EXCEEDED`, `TRANSFER_LIMIT_INVALID`, `RECIPIENT_UNAVAILABLE`, `BENEFICIARY_EXISTS`, `INVALID_CURSOR`, `INVALID_LOCAL_TIME`, `INVALID_SCHEDULE_START`, `INVALID_RECURRENCE`, `STALE_VERSION`, `SCHEDULE_BUSY`, `SCHEDULE_TERMINAL`, `INVALID_SCHEDULE_STATE`, `SCHEDULE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`. See source for exact statement validation codes. Transient connection/pool failures return sanitized `503 SERVICE_UNAVAILABLE`. Unknown money outcomes must retain original key/payload; absence from lookup is not proof no in-flight commit exists.
 
-Current limitations: schedule list/history are bounded rather than paginated. No alternate contracts are silently advertised as live.
+Current limitations: none beyond the documented caps. No alternate contracts are silently advertised as live.

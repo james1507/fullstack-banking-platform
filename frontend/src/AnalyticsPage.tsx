@@ -30,6 +30,8 @@ export function trendLabel(current: bigint, previous: bigint) {
 }
 
 /** Overview KPIs built on the same classification as the Insights page. */
+const ACTIVE_CAP = 100;
+
 export function DashboardKpis({ timezone }: { timezone: string }) {
   const month = currentMonth(timezone);
   const monthly = (value: string) => ({
@@ -38,7 +40,10 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
   });
   const current = useQuery(monthly(month));
   const previous = useQuery(monthly(previousMonth(month)));
-  const schedules = useQuery({ queryKey: ['schedules'], queryFn: scheduleApi.list });
+  const schedules = useQuery({
+    queryKey: ['schedules', 'active'],
+    queryFn: () => scheduleApi.list({ status: 'ACTIVE', limit: ACTIVE_CAP }),
+  });
   const spent = current.data ? formatVND(BigInt(current.data.spending_vnd)) : '—';
   const trend =
     current.data && previous.data
@@ -46,7 +51,8 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
       : current.error || previous.error
         ? 'Trend unavailable'
         : 'Loading…';
-  const active = schedules.data?.filter((row) => row.status === 'ACTIVE') ?? [];
+  const active = schedules.data ?? [];
+  // shortcut: "next run" is taken from the newest 100 active plans; fine until someone keeps more.
   const next = active
     .map((row) => row.next_run_at)
     .filter((value): value is string => value !== null)
@@ -69,7 +75,13 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
         </span>
         <div>
           <p>Active schedules</p>
-          <strong>{schedules.data ? String(active.length).padStart(2, '0') : '—'}</strong>
+          <strong>
+            {!schedules.data
+              ? '—'
+              : active.length >= ACTIVE_CAP
+                ? `${ACTIVE_CAP}+`
+                : String(active.length).padStart(2, '0')}
+          </strong>
           <small className="stat-trend">
             {schedules.error
               ? 'Unavailable'

@@ -88,6 +88,10 @@ Migration 011 adds `savings_goals` (unique account, target 1..2^53−1, optional
 
 Migration 012 adds `support_tickets` and `support_messages`. Customers open a request (optionally about a transfer they sent or received, linked from its receipt), reply, and close it; operations work a queue ordered oldest-first, reply and close. Ticket rows are locked for each message; statuses move OPEN ⇄ ANSWERED → CLOSED; closed requests reject replies. A staff reply queues a `SUPPORT` inbox notice through the existing audit + outbox path. Customers never see staff identities. All actions audited. Tests: full thread and status flow with worker-delivered notice, privacy across customers, validation, role denial, receiver may attach a transfer, open-ticket limit; UI receipt-linked request, malformed link ignored, staff reply path, closed state. Local checks: 167 backend, 99 frontend unit, ten Chromium E2E; open → staff reply → inbox notice verified on the running stack.
 
+## Schedule paging and runbook refresh (11 December 2026)
+
+Schedule list and occurrence history are keyset paged (`before`, `limit`) instead of capped at 200/50; the list also filters by `status`, which the dashboard uses to count active plans (shown as "100+" past one page). A cursor from another customer or another schedule is rejected. INCIDENT_RUNBOOKS now starts triage from the operator pages (Background jobs, Reconciliation, Audit filters, metrics) and documents the audited dead-letter requeue. Tests: keyset pages equal one full listing, status filter, bad/foreign cursors 400, occurrence paging across three weekly runs; UI paging and dashboard cap. Local checks: 169 backend, 101 frontend unit, ten Chromium E2E.
+
 ## Next action
 
-M9 is complete. Remaining: the P1 interactive incident catalogue (needs a decision on shipping a dev-only fault endpoint), paging for schedule lists, and refreshing INCIDENT_RUNBOOKS for the now-existing requeue UI.
+M9 is complete. Remaining: the P1 interactive incident catalogue, which needs a decision on shipping a dev-only fault endpoint.

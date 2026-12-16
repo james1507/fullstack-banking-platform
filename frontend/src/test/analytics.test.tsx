@@ -159,9 +159,9 @@ it('dashboard KPIs show this month, the trend and the next active schedule', asy
   vi.mocked(analyticsApi.monthly).mockImplementation(async (params) =>
     params.includes(`month=${now}`) ? report : { ...report, spending_vnd: '9007199254740991' },
   );
+  // The server filters by status; only active plans come back.
   vi.mocked(scheduleApi.list).mockResolvedValue([
     { ...schedule, status: 'ACTIVE', next_run_at: '2026-12-20T02:00:00+00:00' },
-    { ...schedule, status: 'PAUSED', next_run_at: '2026-12-10T02:00:00+00:00' },
   ]);
   render(
     <QueryClientProvider
@@ -175,4 +175,21 @@ it('dashboard KPIs show this month, the trend and the next active schedule', asy
   expect(await screen.findByText('▲ 100% vs last month')).toBeInTheDocument();
   expect(screen.getByText('Active schedules').parentElement).toHaveTextContent('01');
   expect(screen.getByText(/^Next /)).toHaveTextContent(formatDate('2026-12-20T02:00:00+00:00'));
+  expect(scheduleApi.list).toHaveBeenCalledWith({ status: 'ACTIVE', limit: 100 });
+});
+it('dashboard caps the active schedule count at one page', async () => {
+  vi.mocked(analyticsApi.monthly).mockResolvedValue(report);
+  vi.mocked(scheduleApi.list).mockResolvedValue(
+    Array.from({ length: 100 }, () => ({ ...schedule, status: 'ACTIVE' as const })),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <DashboardKpis timezone="Asia/Ho_Chi_Minh" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await waitFor(() =>
+    expect(screen.getByText('Active schedules').parentElement).toHaveTextContent('100+'),
+  );
 });

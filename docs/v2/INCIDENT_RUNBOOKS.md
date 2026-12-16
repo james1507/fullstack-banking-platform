@@ -1,6 +1,6 @@
 # Tested incident reproductions
 
-These are controlled local/test scenarios, not production outages. Fault hooks exist only in test processes; there is no shipping `/dev/incidents` endpoint. Full operator incident UI, metrics and six-scenario interactive catalog remain M8 work.
+These are controlled local/test scenarios, not production outages. Fault hooks exist only in test processes; there is no shipping `/dev/incidents` endpoint. Operators now have Background jobs (worker heartbeat, queue depth, dead-letter requeue), Prometheus metrics and on-demand ledger reconciliation; an interactive incident catalog that injects faults into a running stack is deliberately not shipped.
 
 ## Reproduction environment
 
@@ -27,9 +27,16 @@ For individual investigation, replace the pytest file selection with the exact n
 
 ## Interactive triage
 
-Inspect `docker compose ps`, `docker compose logs --tail=100 backend worker`, health readiness, own transfer history, schedule occurrence state/error/attempts and inbox. HTTP logs carry current request ID; schedule UI/API exposes the stable occurrence correlation ID. Worker logs identify job UUID, which links to stored request ID.
+Start with the operator pages (sign in as `operator@example.test`):
 
-A completed transfer must never be edited/deleted to recover a UI timeout. Business rejection is terminal for that occurrence; fix the cause for future slots or create a deliberate new intent. A DEAD_LETTER outbox row means delivery exhausted; money is unaffected. Manual safe requeue UI is pending; do not invent a fresh transfer key to retry a completed occurrence.
+1. **Background jobs** (`/ops/queues`): a "No live worker" warning means nothing is processing schedules or notifications; check `docker compose ps` and `docker compose logs --tail=100 worker`. Pending outbox age climbing with a live worker points at a delivery error; dead letters list their last error code.
+2. **Reconciliation** (`/ops/reconciliation`, also for auditors): run it after any incident that touched money. "Ledger balanced" with money conserved means balances, ledger and transfers agree. Any mismatch or unbalanced transfer is a stop-the-line finding: do not correct balances by hand.
+3. **Audit trail** (`/audit`): filter by action (for example `ACCOUNT_FROZEN`) or by target UUID to see who changed what, with request IDs that match API logs.
+4. `GET /api/v1/ops/metrics` (operator token) gives the same queue, occurrence and heartbeat numbers in Prometheus text.
+
+Then inspect health readiness, the customer's own transfer history, schedule occurrence state/error/attempts and inbox. HTTP logs carry current request ID; schedule UI/API exposes the stable occurrence correlation ID. Worker logs identify job UUID, which links to stored request ID.
+
+A completed transfer must never be edited/deleted to recover a UI timeout. Business rejection is terminal for that occurrence; fix the cause for future slots or create a deliberate new intent. A DEAD_LETTER outbox row means delivery exhausted; money is unaffected. Once the cause is fixed, requeue it from Background jobs with an audited reason (`DEPENDENCY_RECOVERED` or `TEST_INCIDENT`); delivery is idempotent per event, so a requeue cannot create a second inbox entry. Failed schedule occurrences are shown there but cannot be re-run, because that would move money; do not invent a fresh transfer key to retry a completed occurrence.
 
 ## Actual issues found during this increment
 

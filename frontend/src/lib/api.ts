@@ -337,8 +337,20 @@ const scheduleDetailSchema = z.object({
 export type ScheduleInput = z.infer<typeof scheduleInputSchema>;
 export type Schedule = z.infer<typeof scheduleSchema>;
 export const scheduleApi = {
-  list: () => request('/scheduled-transfers', z.array(scheduleSchema)),
-  detail: (id: string) => request(`/scheduled-transfers/${id}`, scheduleDetailSchema),
+  list: (filters: { before?: string; status?: string; limit?: number } = {}) =>
+    request(
+      `/scheduled-transfers?${new URLSearchParams(
+        Object.entries(filters)
+          .filter(([, value]) => value)
+          .map(([key, value]) => [key, String(value)]),
+      )}`,
+      z.array(scheduleSchema),
+    ),
+  detail: (id: string, before = '') =>
+    request(
+      `/scheduled-transfers/${id}${before ? `?${new URLSearchParams({ before })}` : ''}`,
+      scheduleDetailSchema,
+    ),
   create: (payload: ScheduleInput, key: string) =>
     request('/scheduled-transfers', scheduleSchema, {
       method: 'POST',
