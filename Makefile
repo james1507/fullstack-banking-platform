@@ -13,7 +13,7 @@ seed:
 
 test-backend:
 	./scripts/create-test-db.sh
-	docker compose run --rm --no-deps -v "$(CURDIR)/backend:/app" backend sh -c 'DATABASE_URL="$${DATABASE_URL%/*}/banking_test" pytest --cov=app --cov-report=term-missing -q'
+	docker compose run --rm --no-deps -v "$(CURDIR)/backend:/app" -v "$(CURDIR)/docs:/docs:ro" backend sh -c 'DATABASE_URL="$${DATABASE_URL%/*}/banking_test" pytest --cov=app --cov-report=term-missing -q'
 
 test-frontend:
 	cd frontend && npm ci && npm test
