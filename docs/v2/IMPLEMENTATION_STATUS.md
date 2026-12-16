@@ -96,6 +96,10 @@ Schedule list and occurrence history are keyset paged (`before`, `limit`) instea
 
 `GET /analytics/trend` returns spending and income per calendar month (default six, up to twelve) in one grouped SQL statement, using the user's timezone for month boundaries and the same boundary rule as the monthly report. The dashboard shows it as a bar chart; heights are computed from BigInt totals so values past 2^53 stay exact, and each month has screen-reader text. Tests: month labels across a year boundary, trend's current month equals the monthly report, earlier months zero-filled, recipient sees the mirror, `months` bound; UI bar scaling and read-out. Local checks: 171 backend, 103 frontend unit, ten Chromium E2E.
 
+## Accessibility checks (16 December 2026)
+
+`e2e/accessibility.spec.ts` signs in as a customer and as operations and visits 23 pages. On each it reads Chromium's accessibility tree and the DOM and fails on: an interactive control with no accessible name, anything but exactly one level-1 heading, a form field with no label, a duplicated id, an image without alt, or a missing `lang`. It adds no dependency; colour contrast is not covered (that needs axe-core). All pages pass; the checks were confirmed to catch an injected unnamed button, field and link. A redundant `.sr-only` rule was removed (Tailwind provides it).
+
 ## Next action
 
 M9 is complete. Remaining: the P1 interactive incident catalogue, which needs a decision on shipping a dev-only fault endpoint.
