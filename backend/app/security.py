@@ -44,7 +44,7 @@ def limit_login(request: Request):
         attempts = _attempts[ip]
         while attempts and attempts[0] <= now - 60:
             attempts.popleft()
-        if len(attempts) >= 10:
+        if len(attempts) >= settings().login_attempts_per_minute:
             raise APIError(429, "RATE_LIMITED", "Too many sign-in attempts. Try again in a minute.")
         attempts.append(now)
 

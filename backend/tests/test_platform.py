@@ -166,6 +166,15 @@ def test_rate_limit(client):
     )
 
 
+def test_rate_limit_follows_setting(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings(), "login_attempts_per_minute", 2)
+    bad = {"email": "nobody@example.test", "password": "bad"}
+    codes = [client.post(PATH + "/auth/login", json=bad).status_code for _ in range(3)]
+    assert codes == [401, 401, 429]
+
+
 def test_account_isolation_and_invisible_transfer(client, headers):
     assert [a["id"] for a in client.get(PATH + "/accounts", headers=headers).json()] == [str(ALICE)]
     assert client.get(f"{PATH}/accounts/{BOB}", headers=headers).status_code == 404
