@@ -3,7 +3,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { AnalyticsPage, DashboardKpis, previousMonth, trendLabel } from '../AnalyticsPage';
+import {
+  AnalyticsPage,
+  DashboardKpis,
+  SpendingTrend,
+  barPercent,
+  previousMonth,
+  trendLabel,
+} from '../AnalyticsPage';
 import { analyticsApi, api, scheduleApi, type MonthlyAnalytics, type Schedule } from '../lib/api';
 import { formatDate, formatVND } from '../lib/format';
 vi.mock('../auth', () => ({ useAuth: () => ({ user: { timezone: 'Asia/Ho_Chi_Minh' } }) }));
@@ -14,6 +21,7 @@ vi.mock('../lib/api', async (original) => ({
   analyticsApi: {
     categories: vi.fn(),
     monthly: vi.fn(),
+    trend: vi.fn(),
     tag: vi.fn(),
     createCategory: vi.fn(),
     renameCategory: vi.fn(),
@@ -192,4 +200,34 @@ it('dashboard caps the active schedule count at one page', async () => {
   await waitFor(() =>
     expect(screen.getByText('Active schedules').parentElement).toHaveTextContent('100+'),
   );
+});
+
+it('bar heights stay exact for totals beyond the safe integer range', () => {
+  const huge = 2n ** 60n;
+  expect(barPercent(huge / 2n, huge)).toBe(50);
+  expect(barPercent(1n, huge)).toBe(0);
+  expect(barPercent(0n, 0n)).toBe(0);
+});
+it('trend chart scales bars to the largest month and reads out each month', async () => {
+  vi.mocked(analyticsApi.trend).mockResolvedValue([
+    { month: '2026-11', spending_vnd: '0', income_vnd: '0' },
+    { month: '2026-12', spending_vnd: '200000', income_vnd: '50000' },
+  ]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <SpendingTrend />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const chart = await screen.findByRole('list', { name: 'Spending and income by month' });
+  const december = within(chart).getAllByRole('listitem')[1]!;
+  expect(december).toHaveTextContent(
+    `Dec: spent ${formatVND(200000n)}, received ${formatVND(50000n)}`,
+  );
+  expect(december.querySelector('.spent')).toHaveStyle({ height: '100%' });
+  expect(december.querySelector('.received')).toHaveStyle({ height: '25%' });
+  expect(within(chart).getAllByRole('listitem')[0]!.querySelector('.spent')).toHaveStyle({
+    height: '0%',
+  });
 });

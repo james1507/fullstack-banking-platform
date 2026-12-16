@@ -92,6 +92,10 @@ Migration 012 adds `support_tickets` and `support_messages`. Customers open a re
 
 Schedule list and occurrence history are keyset paged (`before`, `limit`) instead of capped at 200/50; the list also filters by `status`, which the dashboard uses to count active plans (shown as "100+" past one page). A cursor from another customer or another schedule is rejected. INCIDENT_RUNBOOKS now starts triage from the operator pages (Background jobs, Reconciliation, Audit filters, metrics) and documents the audited dead-letter requeue. Tests: keyset pages equal one full listing, status filter, bad/foreign cursors 400, occurrence paging across three weekly runs; UI paging and dashboard cap. Local checks: 169 backend, 101 frontend unit, ten Chromium E2E.
 
+## Dashboard trend (16 December 2026)
+
+`GET /analytics/trend` returns spending and income per calendar month (default six, up to twelve) in one grouped SQL statement, using the user's timezone for month boundaries and the same boundary rule as the monthly report. The dashboard shows it as a bar chart; heights are computed from BigInt totals so values past 2^53 stay exact, and each month has screen-reader text. Tests: month labels across a year boundary, trend's current month equals the monthly report, earlier months zero-filled, recipient sees the mirror, `months` bound; UI bar scaling and read-out. Local checks: 171 backend, 103 frontend unit, ten Chromium E2E.
+
 ## Next action
 
 M9 is complete. Remaining: the P1 interactive incident catalogue, which needs a decision on shipping a dev-only fault endpoint.

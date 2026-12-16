@@ -255,3 +255,43 @@ def test_concurrent_tagging_cannot_skip_a_threshold(client, headers, db, monkeyp
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert list(pool.map(tag_one, ids)) == [200, 200]
     assert alerts(db) == [(80, 200000), (100, 200000)]
+
+
+def test_recent_months_cross_year():
+    from datetime import date
+
+    assert analytics.recent_months(date(2027, 2, 14), 4) == [
+        "2026-11",
+        "2026-12",
+        "2027-01",
+        "2027-02",
+    ]
+    assert analytics.recent_months(date(2026, 12, 1), 1) == ["2026-12"]
+
+
+def test_trend_matches_monthly_and_zero_fills(client, headers):
+    bob = auth(client, "bob@example.test")
+    savings = opened(client, headers)["id"]
+    internal = {**BODY, "destination_account_id": savings, "amount_vnd": 100000}
+    assert send(client, headers, "trend-internal-1", internal).status_code == 201
+    assert send(client, headers, "trend-spending-1").status_code == 201
+    back = {
+        **BODY,
+        "source_account_id": str(BOB),
+        "destination_account_id": str(ALICE),
+        "amount_vnd": 40000,
+    }
+    assert send(client, bob, "trend-income-001", back).status_code == 201
+
+    rows = client.get(PATH + "/analytics/trend", headers=headers).json()
+    assert len(rows) == 6 and rows == sorted(rows, key=lambda r: r["month"])
+    this_month = monthly(client, headers)
+    assert rows[-1] == {
+        "month": this_month["month"],
+        "spending_vnd": this_month["spending_vnd"],
+        "income_vnd": this_month["income_vnd"],
+    }
+    assert all(r["spending_vnd"] == r["income_vnd"] == "0" for r in rows[:-1])
+    assert client.get(PATH + "/analytics/trend?months=13", headers=headers).status_code == 422
+    mirror = client.get(PATH + "/analytics/trend?months=1", headers=bob).json()
+    assert mirror == [{**rows[-1], "spending_vnd": "40000", "income_vnd": "150000"}]

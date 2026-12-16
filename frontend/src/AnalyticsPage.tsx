@@ -443,3 +443,69 @@ export function AnalyticsPage() {
     </>
   );
 }
+
+/** Bar width as a percentage of the largest value; BigInt keeps huge totals exact. */
+export function barPercent(value: bigint, max: bigint) {
+  return max === 0n ? 0 : Number((value * 1000n) / max) / 10;
+}
+
+const monthLabel = (month: string) =>
+  new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${month}-01T00:00:00Z`),
+  );
+
+export function SpendingTrend() {
+  const trend = useQuery({ queryKey: ['analytics', 'trend'], queryFn: analyticsApi.trend });
+  if (trend.isPending) return <LoadingSkeleton />;
+  if (trend.error) return <ErrorAlert error={trend.error} retry={() => void trend.refetch()} />;
+  const rows = trend.data.map((row) => ({
+    ...row,
+    spent: BigInt(row.spending_vnd),
+    received: BigInt(row.income_vnd),
+  }));
+  const max = rows.reduce(
+    (top, row) => [row.spent, row.received, top].reduce((a, b) => (a > b ? a : b)),
+    0n,
+  );
+  return (
+    <section className="panel trend-panel">
+      <div className="section-heading">
+        <div>
+          <h2>Last six months</h2>
+          <p>
+            Money out to others and in from others; moves between your own accounts are left out.
+          </p>
+        </div>
+        <Link className="text-link" to="/analytics">
+          Details
+        </Link>
+      </div>
+      <ul className="trend-chart" aria-label="Spending and income by month">
+        {rows.map((row) => (
+          <li key={row.month}>
+            <div className="trend-bars">
+              <span
+                className="trend-bar spent"
+                style={{ height: `${barPercent(row.spent, max)}%` }}
+                title={`Spent ${formatVND(row.spent)}`}
+              />
+              <span
+                className="trend-bar received"
+                style={{ height: `${barPercent(row.received, max)}%` }}
+                title={`Received ${formatVND(row.received)}`}
+              />
+            </div>
+            <span className="trend-month">{monthLabel(row.month)}</span>
+            <span className="sr-only">
+              {monthLabel(row.month)}: spent {formatVND(row.spent)}, received{' '}
+              {formatVND(row.received)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="trend-legend muted">
+        <span className="trend-key spent" /> Spent <span className="trend-key received" /> Received
+      </p>
+    </section>
+  );
+}

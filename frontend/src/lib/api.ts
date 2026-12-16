@@ -470,6 +470,11 @@ export const analyticsApi = {
     if (!response.ok) await parse(response, z.never());
   },
   monthly: (params: string) => request(`/analytics/monthly?${params}`, analyticsSchema),
+  trend: () =>
+    request(
+      '/analytics/trend',
+      z.array(z.object({ month: z.string(), spending_vnd: decimalVND, income_vnd: decimalVND })),
+    ),
 };
 const sessionSchema = z.object({
   id: uuid,
