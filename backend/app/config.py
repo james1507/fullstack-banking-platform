@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     access_ttl_seconds: int = Field(default=900, ge=60, le=3600)
     refresh_days: int = Field(default=7, ge=1, le=30)
     docs_enabled: bool = True
+    # Sign-in attempts per IP per minute; only the disposable E2E stack raises it.
+    login_attempts_per_minute: int = Field(default=10, ge=1, le=1000)
     transfer_min_vnd: int = Field(default=1, ge=1, le=9007199254740991)
     transfer_max_vnd: int = Field(default=9007199254740991, ge=1, le=9007199254740991)
 

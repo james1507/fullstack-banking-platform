@@ -98,7 +98,7 @@ Schedule list and occurrence history are keyset paged (`before`, `limit`) instea
 
 ## Accessibility checks (16 December 2026)
 
-`e2e/accessibility.spec.ts` signs in as a customer and as operations and visits 23 pages. On each it reads Chromium's accessibility tree and the DOM and fails on: an interactive control with no accessible name, anything but exactly one level-1 heading, a form field with no label, a duplicated id, an image without alt, or a missing `lang`. It adds no dependency; colour contrast is not covered (that needs axe-core). All pages pass; the checks were confirmed to catch an injected unnamed button, field and link. A redundant `.sr-only` rule was removed (Tailwind provides it).
+`e2e/accessibility.spec.ts` signs in as a customer and as operations and visits 23 pages. On each it reads Chromium's accessibility tree and the DOM and fails on: an interactive control with no accessible name, anything but exactly one level-1 heading, a form field with no label, a duplicated id, an image without alt, or a missing `lang`. It adds no dependency; colour contrast is not covered (that needs axe-core). All pages pass; the checks were confirmed to catch an injected unnamed button, field and link. A redundant `.sr-only` rule was removed (Tailwind provides it). The suite had been one sign-in short of the 10-per-minute login limit (an earlier intermittent schedule E2E failure was this); `LOGIN_ATTEMPTS_PER_MINUTE` now sets the limit, default 10, and only the disposable E2E stack raises it to 100.
 
 ## Next action
 
