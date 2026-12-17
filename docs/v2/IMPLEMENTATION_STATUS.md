@@ -180,6 +180,10 @@ nginx proxied `/api/` without the client address, so the backend saw nginx's add
 
 The API and worker image installed the `dev` extras (pytest, ruff, coverage) and copied the test suite. `backend/Dockerfile` now has a `runtime` stage (dependencies, `app`, `alembic.ini`, migrations, no pip build leftovers) that the services run, and a `dev` stage on top of it with the test tools and tests. The compose service `backend-dev` (profile `tools`, never started by `up`) builds that stage for `make test-backend` and `make lint`. Image size 381 MB to 311 MB. Checked: pytest and ruff absent in the running API and worker; lint, 194 backend tests (97%), 36 parity cases, 13 E2E and the backup/restore check pass.
 
+## Threat-driven load test (17 December 2026)
+
+`scripts/abuse-load.py` (standard library, reuses `measure-latency.py`) runs three threat-model scenarios at the end of every `make test-e2e`: a read flood by one customer while another works (no 5xx, honest p95 < 500 ms), 20 concurrent replays of one transfer (one transfer, money moved once) and 150 concurrent wrong passwords (only 401/429, never more checks than the limit). First run: all pass; the read flood was fully served (596 × 200) and the honest p95 stayed under 100 ms. Results and the remaining gap (no quota on authenticated reads) are in SLO_AND_METRICS.
+
 ## Next action
 
-Every row in the feature matrix is EXISTS. Remaining hardening: threat-driven load testing.
+Every row in the feature matrix is EXISTS and the listed hardening is done. Open gaps: no quota on authenticated reads, schedule creation or inbox polling; capacity on real hardware is unmeasured.
