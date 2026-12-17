@@ -160,6 +160,10 @@ First-visit JavaScript had grown to 173.6 of the 175 kB gzip budget because `lib
 
 Background jobs has a development-only panel that makes the worker fail every notification delivery for 5 minutes (API: 1–10). The worker checks a `simulated_incidents` row (migration 014) before each outbox delivery and, while it is active, fails the claim through the same retry/backoff/dead-letter path as a real outage with code `SIMULATED_INCIDENT`; the final claim still reaches delivery so it dead-letters. It never touches schedule occurrences, so no money moves. Guard rails: `INCIDENT_SIMULATION` defaults to false and is only set by the local compose file; the API refuses to start with it and `COOKIE_SECURE=true`; when off, the routes return 404 and the panel is hidden; operator-only; start and stop audited; the incident ends by itself. Checked live: two account-status notices dead-lettered within about a minute, then were requeued and delivered after **End incident**. Local checks: 183 backend, 111 frontend unit, 13 E2E.
 
+## Screenshots retaken (17 December 2026)
+
+All twelve images in `docs/screenshots` were regenerated from one `CAPTURE_DEMO=1 CAPTURE_V2=1 make test-e2e` run; they had dated from 12 November. The two dropdown images, previously taken by hand, are now captured by the dropdown E2E. Full-page captures first grow the viewport to the page height, because a `fullPage` shot draws the fixed sidebar only once and leaves it cut off; dropdown captures disable animations so the chevron is not caught mid-turn. Reviewing the new images found two overlaps, both fixed: on screens up to 720 px the breadcrumb ran into the demo badge (the breadcrumb is now hidden there, since the tab strip already marks the section), and on the sign-in page the language toggle touched the demo badge (the badge now leaves room). Local checks: 111 frontend unit, 13 E2E.
+
 ## Next action
 
-Every planned feature is built. The one PARTIAL row left is Local CI / screenshots: the screenshots in `docs/screenshots` date from 12 November 2026, before the Vietnamese interface and the contrast colour changes, so they need retaking. After that: optional P2 items or release hardening.
+Every row in the feature matrix is EXISTS. Further work would be optional P2 items or release hardening.
