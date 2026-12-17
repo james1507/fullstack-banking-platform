@@ -112,6 +112,10 @@ INCIDENT_RUNBOOKS grows from ten to sixteen scenarios. New test: notification de
 
 Secondary pages (accounts detail, recipients, reporting, schedules, inbox, settings, goals, support, operations) load on first visit behind a skeleton; libraries are a separate `vendor` chunk that survives app-only releases in the browser cache. First-visit JavaScript went from 171 kB to 155 kB gzip and the >500 kB chunk warning is gone. `npm run check:bundle` reads the scripts `dist/index.html` loads and fails above 175 kB gzip in total or 500 kB for any chunk; CI runs it after the build. The schedule pager hides when there is only one page. Local checks: 103 frontend unit, 13 Chromium E2E; lazy loading verified in the browser.
 
+## API latency budget (17 December 2026)
+
+`scripts/measure-latency.py` (standard library only) runs after Playwright on the disposable E2E stack: 4 concurrent clients × 25 rounds of five requests including a real transfer, failing if any endpoint's p95 exceeds 500 ms. First run: p95 between 22 and 44 ms; transfers are slowest because every client debits the same account. Results are in SLO_AND_METRICS.
+
 ## Next action
 
-M9 is complete. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core) and API latency budgets.
+M9 is complete. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
