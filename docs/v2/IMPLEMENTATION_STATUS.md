@@ -152,6 +152,10 @@ The web app's error alert already passed messages through the dictionary; this a
 
 `frontend/e2e/accessibility.spec.ts` now computes WCAG 2.x AA text contrast on all 24 audited pages without axe: text colour against the effective background (translucent layers blended up to the first opaque one), 4.5:1 for normal and 3:1 for large text. Hidden, visually-hidden, `aria-hidden` and disabled text is exempt; text over a gradient or image is skipped and noted as a shortcut. The first run found failures on every page; they came from twelve hard-coded colours (the shared muted text `#687961` among them), each now darkened or lightened within its hue to at least 4.6:1 on the darkest background it sits on, plus a light colour for links on the dark account card and `aria-hidden` on the breadcrumb separator. Local checks: 110 frontend unit, 13 E2E.
 
+## Vietnamese dictionary loaded on demand (17 December 2026)
+
+First-visit JavaScript had grown to 173.6 of the 175 kB gzip budget because `lib/vi.ts` was imported by the translator and shipped to every visitor. It is now a separate 18 kB chunk, fetched only when Vietnamese is chosen: `setLocale` loads it before switching (nothing half-translated; the last of overlapping calls wins), and `main.tsx` waits for it before the first render when the stored choice is Vietnamese, so a returning reader never sees an English flash. First visit is back to 155.8 kB. Checked in the browser: an English reload requests no dictionary chunk; switching to Vietnamese requests it once. Local checks: 111 frontend unit, 13 E2E.
+
 ## Next action
 
 Remaining: the interactive incident UI for development (operations row in the feature matrix), which needs a fault-injection design that stays off in production. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).

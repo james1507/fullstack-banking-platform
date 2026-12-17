@@ -17,7 +17,7 @@ Implemented: operator-only Prometheus text at `GET /api/v1/ops/metrics` (outbox 
 
 ## Frontend budget
 
-`npm run check:bundle` (run in CI after `vite build`) fails when the JavaScript a first visit downloads exceeds 175 kB gzip, or any chunk exceeds 500 kB. On 17 December 2026 it was 155 kB (app 20 kB + vendor 135 kB). Raise the budget only with a reason in the commit.
+`npm run check:bundle` (run in CI after `vite build`) fails when the JavaScript a first visit downloads exceeds 175 kB gzip, or any chunk exceeds 500 kB. On 17 December 2026 it was 155 kB (app 20 kB + vendor 135 kB). The Vietnamese interface then raised it to 173.6 kB because the dictionary was bundled for every visitor; loading the dictionary only for Vietnamese readers (its own 18 kB chunk) brought it back to 155.8 kB. Raise the budget only with a reason in the commit.
 
 ## API latency budget
 
