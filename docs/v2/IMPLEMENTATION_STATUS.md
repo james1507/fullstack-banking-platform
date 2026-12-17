@@ -140,6 +140,10 @@ Translated scheduled transfers (list, form, review, detail and run history), sup
 
 Translated the operations console (account controls, background jobs, audit trail, ledger reconciliation), the 403 role screen, the session reconnect screen and the shared error alert: about 95 strings. Every page of the web app now follows the language switch. The error alert passes messages through the dictionary, so client-side messages are translated; messages written by the API stay English unless the dictionary has them. Machine codes (`DELIVERED`, `PROFILE_UPDATED`, `SUCCEEDED`) are left as codes. Local checks: 109 frontend unit, 13 E2E; the four operations pages, the 403 screen and the dashboard checked in Vietnamese in the browser (the operator's profile was switched back to English afterwards).
 
+## Notifications in the recipient's language (17 December 2026)
+
+The worker now writes each notification's title and body in the recipient's `users.locale` at delivery, through `app/i18n.py` (English template as key, falls back to English, amounts grouped as `1.150.000` in Vietnamese). One transfer between Alice (`vi`) and Bob (`en`) gives each a notice in their own language. Delivered text is not rewritten when the language changes later. Tests: `tests/test_notification_locale.py` (delivery in Vietnamese, later notices follow a switch back, placeholder parity, braces in user text, amount format). Local checks: 178 backend, 13 E2E; verified with a real 1,000 VND demo transfer.
+
 ## Next action
 
-Render notification titles and bodies in the recipient's locale (the worker reads `users.locale`), and translate the API's customer-facing error messages. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Translate the API's customer-facing error messages (sent as English `message` with a stable `code`; the web app can map codes to text). Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
