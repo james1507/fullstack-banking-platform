@@ -75,3 +75,19 @@ def test_contract_docs_match_routes():
     stale = [d for d in docs if not any(matches(d, r) for r in routes)]
     assert sorted(undocumented) == [], "served but undocumented"
     assert sorted(stale) == [], "documented but not served"
+
+
+@pytest.mark.skipif(DOCS is None, reason="docs/ is not mounted")
+def test_runbook_names_real_tests():
+    """Each incident row points at a pytest node that exists, so the evidence cannot rot."""
+    tests = Path(__file__).parent
+    text = (DOCS / "v2/INCIDENT_RUNBOOKS.md").read_text()
+    nodes = re.findall(r"tests/(test_\w+\.py)::(test_\w+)", text)
+    assert len(nodes) >= 10
+    missing = [
+        f"{file}::{name}"
+        for file, name in nodes
+        if not (tests / file).is_file()
+        or not re.search(rf"^def {name}\(", (tests / file).read_text(), re.M)
+    ]
+    assert missing == []
