@@ -129,7 +129,7 @@ export function LoginPage() {
               />
               {form.formState.errors.email && (
                 <p className="field-error" id="email-error">
-                  {form.formState.errors.email.message}
+                  {t(form.formState.errors.email.message ?? '')}
                 </p>
               )}
             </div>
@@ -145,7 +145,7 @@ export function LoginPage() {
               />
               {form.formState.errors.password && (
                 <p className="field-error" id="password-error">
-                  {form.formState.errors.password.message}
+                  {t(form.formState.errors.password.message ?? '')}
                 </p>
               )}
             </div>
@@ -354,12 +354,12 @@ export function AccountsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="A HOME FOR YOUR MONEY"
-        title="Your accounts."
-        description="Every balance. Every account. One clear picture."
+        eyebrow={t('A HOME FOR YOUR MONEY')}
+        title={t('Your accounts.')}
+        description={t('Every balance. Every account. One clear picture.')}
         action={
           <Link className="button primary" to="/accounts/new">
-            Open demo account <ArrowUpRight size={17} />
+            {t('Open demo account')} <ArrowUpRight size={17} />
           </Link>
         }
       />
@@ -375,8 +375,8 @@ export function AccountsPage() {
             ))}
           </div>
           <section className="panel account-details">
-            <h2>Account details</h2>
-            <p className="muted">Share a demo account ID to receive a simulated transfer.</p>
+            <h2>{t('Account details')}</h2>
+            <p className="muted">{t('Share a demo account ID to receive a simulated transfer.')}</p>
             {query.data.map((a) => (
               <div key={a.id}>
                 <Landmark size={21} />
@@ -385,7 +385,7 @@ export function AccountsPage() {
                   <code>{a.id}</code>
                 </span>
                 <span className="status-badge">
-                  {a.status} · {a.account_type}
+                  {t(a.status)} · {t(a.account_type)}
                 </span>
               </div>
             ))}
@@ -400,9 +400,9 @@ export function NewTransferPage() {
   return (
     <>
       <PageHeading
-        eyebrow="GOOD THINGS ARE MEANT TO MOVE"
-        title="Send a little possibility."
-        description="A simple, secure transfer. From your account to theirs."
+        eyebrow={t('GOOD THINGS ARE MEANT TO MOVE')}
+        title={t('Send a little possibility.')}
+        description={t('A simple, secure transfer. From your account to theirs.')}
       />
       <div className="transfer-layout">
         <section className="panel">
@@ -411,7 +411,7 @@ export function NewTransferPage() {
           ) : query.error ? (
             <ErrorAlert error={query.error} retry={() => void query.refetch()} />
           ) : !query.data.length ? (
-            <EmptyState title="No source accounts" />
+            <EmptyState title={t('No source accounts')} />
           ) : (
             <TransferForm accounts={query.data} />
           )}
@@ -422,28 +422,32 @@ export function NewTransferPage() {
               <ArrowDownLeft size={26} />
             </span>
             <h3>
-              Small steps.
+              {t('Small steps.')}
               <br />
-              Safely delivered.
+              {t('Safely delivered.')}
             </h3>
             <p>
-              Every transfer in this workspace uses fictional VND. No fees, no real-world payments.
+              {t(
+                'Every transfer in this workspace uses fictional VND. No fees, no real-world payments.',
+              )}
             </p>
             <ul>
               <li>
-                <CheckCheck size={17} /> Review before you send
+                <CheckCheck size={17} /> {t('Review before you send')}
               </li>
               <li>
-                <CheckCheck size={17} /> Instant balance updates
+                <CheckCheck size={17} /> {t('Instant balance updates')}
               </li>
               <li>
-                <CheckCheck size={17} /> Safe to retry after a timeout
+                <CheckCheck size={17} /> {t('Safe to retry after a timeout')}
               </li>
             </ul>
           </div>
           <p className="transfer-hint">
-            <LockKeyhole size={15} /> Your transfer is protected against duplicate processing, even
-            if your connection drops.
+            <LockKeyhole size={15} />{' '}
+            {t(
+              'Your transfer is protected against duplicate processing, even if your connection drops.',
+            )}
           </p>
         </aside>
       </div>
@@ -468,19 +472,19 @@ export function HistoryPage() {
     <>
       <div className="action-row">
         <Link className="text-link" to="/transfers/search">
-          Advanced search
+          {t('Advanced search')}
         </Link>
         <Link className="text-link" to="/statements">
-          Account statements
+          {t('Account statements')}
         </Link>
       </div>
       <PageHeading
-        eyebrow="EVERY MOVE TELLS A STORY"
-        title="Your transactions."
-        description="Follow your money. Find the details. Stay in the know."
+        eyebrow={t('EVERY MOVE TELLS A STORY')}
+        title={t('Your transactions.')}
+        description={t('Follow your money. Find the details. Stay in the know.')}
         action={
           <Link className="button primary" to="/transfers/new">
-            <ArrowUpRight size={17} /> Send money
+            <ArrowUpRight size={17} /> {t('Send money')}
           </Link>
         }
       />
@@ -489,8 +493,8 @@ export function HistoryPage() {
           <div className="search-field">
             <Search size={17} />
             <input
-              aria-label="Search reference"
-              placeholder="Search by reference…"
+              aria-label={t('Search reference')}
+              placeholder={t('Search by reference…')}
               value={reference}
               maxLength={50}
               onChange={(e) => {
@@ -500,7 +504,7 @@ export function HistoryPage() {
             />
           </div>
           <Select
-            aria-label="Filter direction"
+            aria-label={t('Filter direction')}
             value={direction}
             onChange={(value) => {
               setDirection(value);
@@ -509,22 +513,34 @@ export function HistoryPage() {
             options={[
               {
                 value: '',
-                label: 'All directions',
-                description: 'Incoming and outgoing transfers',
+                label: t('All directions'),
+                description: t('Incoming and outgoing transfers'),
               },
-              { value: 'OUTGOING', label: 'Money out', description: 'Sent from your accounts' },
-              { value: 'INCOMING', label: 'Money in', description: 'Received by your accounts' },
+              {
+                value: 'OUTGOING',
+                label: t('Money out'),
+                description: t('Sent from your accounts'),
+              },
+              {
+                value: 'INCOMING',
+                label: t('Money in'),
+                description: t('Received by your accounts'),
+              },
             ]}
           />
           <Select
-            aria-label="Filter account"
+            aria-label={t('Filter account')}
             value={accountId}
             onChange={(value) => {
               setAccountId(value);
               setPage(1);
             }}
             options={[
-              { value: '', label: 'All accounts', description: 'Activity across your accounts' },
+              {
+                value: '',
+                label: t('All accounts'),
+                description: t('Activity across your accounts'),
+              },
               ...(accounts.data || []).map((a) => ({
                 value: a.id,
                 label: a.account_number,
@@ -547,7 +563,14 @@ export function HistoryPage() {
           query.data && (
             <>
               <div className="history-count">
-                {query.data.total} {query.data.total === 1 ? 'transaction' : 'transactions'} found
+                {t(
+                  query.data.total === 1
+                    ? '{count} transaction found'
+                    : '{count} transactions found',
+                  {
+                    count: query.data.total,
+                  },
+                )}
               </div>
               <TransactionTable transfers={query.data.items} accounts={accounts.data || []} />
               <Pagination page={page} totalPages={query.data.total_pages} onChange={setPage} />
@@ -565,70 +588,70 @@ export function ReceiptPage() {
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.accounts });
   if (query.isPending) return <LoadingSkeleton />;
   if (query.error) return <ErrorAlert error={query.error} retry={() => void query.refetch()} />;
-  const t = query.data;
+  const transfer = query.data;
   return (
     <div className="receipt-wrap">
       <Link className="text-link" to="/transfers">
-        <ArrowLeft size={16} /> Back to transactions
+        <ArrowLeft size={16} /> {t('Back to transactions')}
       </Link>
       <article className="panel receipt">
         <div className="receipt-check">
           <Check size={32} />
         </div>
         <span className="eyebrow">
-          {location.state?.fresh ? 'NICE. YOU MADE YOUR MOVE.' : 'TRANSFER RECEIPT'}
+          {location.state?.fresh ? t('NICE. YOU MADE YOUR MOVE.') : t('TRANSFER RECEIPT')}
         </span>
-        <h1>Transfer complete.</h1>
-        <p>Your simulated money is right where it should be.</p>
-        <h2>{formatVND(t.amount_vnd)}</h2>
+        <h1>{t('Transfer complete.')}</h1>
+        <p>{t('Your simulated money is right where it should be.')}</p>
+        <h2>{formatVND(transfer.amount_vnd)}</h2>
         <StatusBadge />
         <dl>
           <div>
-            <dt>Reference</dt>
-            <dd className="reference-code">{t.reference}</dd>
+            <dt>{t('Reference')}</dt>
+            <dd className="reference-code">{transfer.reference}</dd>
           </div>
           <div>
-            <dt>Date</dt>
-            <dd>{formatDate(t.created_at)}</dd>
+            <dt>{t('Date')}</dt>
+            <dd>{formatDate(transfer.created_at)}</dd>
           </div>
           <div>
-            <dt>From account</dt>
+            <dt>{t('From account')}</dt>
             <dd>
-              <code>{t.source_account_id}</code>
+              <code>{transfer.source_account_id}</code>
             </dd>
           </div>
           <div>
-            <dt>To account</dt>
+            <dt>{t('To account')}</dt>
             <dd>
-              <code>{t.destination_account_id}</code>
+              <code>{transfer.destination_account_id}</code>
             </dd>
           </div>
           <div>
-            <dt>Memo</dt>
-            <dd>{t.memo || '—'}</dd>
+            <dt>{t('Memo')}</dt>
+            <dd>{transfer.memo || '—'}</dd>
           </div>
           <div>
-            <dt>Transfer fee</dt>
+            <dt>{t('Transfer fee')}</dt>
             <dd>{formatVND(0)}</dd>
           </div>
         </dl>
         <Link className="button primary" to="/transfers/new">
-          Make another transfer <ArrowUpRight size={16} />
+          {t('Make another transfer')} <ArrowUpRight size={16} />
         </Link>
         <button className="button secondary" onClick={() => window.print()}>
-          Print receipt
+          {t('Print receipt')}
         </button>
         {/* Only the sender can repeat this transfer. */}
-        {accounts.data?.some((account) => account.id === t.source_account_id) && (
-          <SaveTemplate transfer={t} />
+        {accounts.data?.some((account) => account.id === transfer.source_account_id) && (
+          <SaveTemplate transfer={transfer} />
         )}
-        <Link className="text-link" to={`/support?transfer=${t.id}`}>
-          Get help with this transfer
+        <Link className="text-link" to={`/support?transfer=${transfer.id}`}>
+          {t('Get help with this transfer')}
         </Link>
         <Link className="text-link receipt-home" to="/">
-          Back to overview
+          {t('Back to overview')}
         </Link>
-        <small className="muted">Demo receipt · Simulated money only</small>
+        <small className="muted">{t('Demo receipt · Simulated money only')}</small>
       </article>
     </div>
   );
@@ -637,36 +660,39 @@ export function AboutPage() {
   return (
     <>
       <PageHeading
-        eyebrow="FICTIONAL MONEY. REAL ENGINEERING."
-        title="Thoughtfully built."
-        description="Moneta is a full-stack portfolio project, built to make the invisible work visible."
+        eyebrow={t('FICTIONAL MONEY. REAL ENGINEERING.')}
+        title={t('Thoughtfully built.')}
+        description={t(
+          'Moneta is a full-stack portfolio project, built to make the invisible work visible.',
+        )}
       />
       <section className="panel about-panel">
         <ShieldCheck size={36} />
-        <h2>A safe banking simulation</h2>
+        <h2>{t('A safe banking simulation')}</h2>
         <p>
-          Explore sign-in, account balances, transfers and transaction history with synthetic
-          accounts. No real banks, payments or customer information are involved.
+          {t(
+            'Explore sign-in, account balances, transfers and transaction history with synthetic accounts. No real banks, payments or customer information are involved.',
+          )}
         </p>
-        <h3>What happens when you send money?</h3>
+        <h3>{t('What happens when you send money?')}</h3>
         <p>
-          FastAPI validates your request and account ownership. PostgreSQL locks both accounts in a
-          consistent order, updates balances and writes two immutable ledger entries in one
-          transaction. Your request key and exact result commit together, so retries cannot send
-          twice.
+          {t(
+            'FastAPI validates your request and account ownership. PostgreSQL locks both accounts in a consistent order, updates balances and writes two immutable ledger entries in one transaction. Your request key and exact result commit together, so retries cannot send twice.',
+          )}
         </p>
-        <h3>What protects your session?</h3>
+        <h3>{t('What protects your session?')}</h3>
         <p>
-          Short-lived access tokens stay in memory. HttpOnly refresh cookies rotate on use. Reusing
-          a rotated token revokes its session family. Origin checks protect cookie-based actions.
+          {t(
+            'Short-lived access tokens stay in memory. HttpOnly refresh cookies rotate on use. Reusing a rotated token revokes its session family. Origin checks protect cookie-based actions.',
+          )}
         </p>
-        <h3>Built with</h3>
+        <h3>{t('Built with')}</h3>
         <p>
           React · TypeScript · Tailwind CSS · TanStack Query · FastAPI · SQLAlchemy · PostgreSQL 16
           · Playwright
         </p>
         <Link className="button secondary" to="/">
-          Back to workspace <ArrowRight size={16} />
+          {t('Back to workspace')} <ArrowRight size={16} />
         </Link>
       </section>
     </>
@@ -675,11 +701,11 @@ export function AboutPage() {
 export function NotFoundPage() {
   return (
     <div className="not-found">
-      <span className="eyebrow">404 · A LITTLE OFF THE PATH</span>
-      <h1>Nothing here. Yet.</h1>
-      <p>This page doesn’t exist. Your workspace is right this way.</p>
+      <span className="eyebrow">{t('404 · A LITTLE OFF THE PATH')}</span>
+      <h1>{t('Nothing here. Yet.')}</h1>
+      <p>{t('This page doesn’t exist. Your workspace is right this way.')}</p>
       <Link to="/" className="button primary">
-        <ArrowLeft size={16} /> Back to overview
+        <ArrowLeft size={16} /> {t('Back to overview')}
       </Link>
     </div>
   );

@@ -17,6 +17,7 @@ import {
 import { formatVND } from './lib/format';
 import { ErrorAlert } from './components/ui';
 import { Select } from './components/Select';
+import { t } from './lib/i18n';
 
 export const amountInput = z
   .string()
@@ -51,30 +52,34 @@ export function ConfirmTransferDialog({
   cancel: () => void;
 }) {
   return (
-    <section className="confirmation" aria-label="Review transfer">
-      <span className="eyebrow">REVIEW BEFORE SENDING</span>
+    <section className="confirmation" aria-label={t('Review transfer')}>
+      <span className="eyebrow">{t('REVIEW BEFORE SENDING')}</span>
       <h3>{formatVND(attempt.payload.amount_vnd)}</h3>
       <p>
-        From {attempt.preview.source_name} · {attempt.preview.source_number}
+        {t('From {name} · {number}', {
+          name: attempt.preview.source_name,
+          number: attempt.preview.source_number,
+        })}
       </p>
       <p>
-        To <strong>{attempt.preview.destination_masked_number}</strong>
+        {t('To')} <strong>{attempt.preview.destination_masked_number}</strong>
       </p>
-      <p>{attempt.payload.memo || 'No memo added'}</p>
+      <p>{attempt.payload.memo || t('No memo added')}</p>
       <p>
-        No transfer fee. Estimated source balance after sending:{' '}
+        {t('No transfer fee. Estimated source balance after sending:')}{' '}
         <strong>{formatVND(attempt.preview.estimated_balance_vnd)}</strong>.
       </p>
       <small>
-        Checked with the server. Balance, account status and limits are checked again when you
-        confirm.
+        {t(
+          'Checked with the server. Balance, account status and limits are checked again when you confirm.',
+        )}
       </small>
       <div className="flex gap-3">
         <button className="button secondary" disabled={pending} onClick={cancel}>
-          Back to edit
+          {t('Back to edit')}
         </button>
         <button className="button primary" disabled={pending} onClick={confirm}>
-          {pending ? 'Sending…' : 'Confirm & send'} <ArrowRight size={16} />
+          {pending ? t('Sending…') : t('Confirm & send')} <ArrowRight size={16} />
         </button>
       </div>
     </section>
@@ -148,7 +153,7 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
   const fieldError = (name: keyof FormValues) =>
     form.formState.errors[name] ? (
       <p className="field-error" id={`${name}-error`}>
-        {form.formState.errors[name]?.message}
+        {t(form.formState.errors[name]?.message ?? '')}
       </p>
     ) : null;
   return (
@@ -158,12 +163,12 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
           <div className="form-section-heading">
             <span>01</span>
             <div>
-              <h3>Where is it coming from?</h3>
-              <p>Choose an account to send from.</p>
+              <h3>{t('Where is it coming from?')}</h3>
+              <p>{t('Choose an account to send from.')}</p>
             </div>
           </div>
           <div className="field">
-            <label htmlFor="source">From account</label>
+            <label htmlFor="source">{t('From account')}</label>
             <Controller
               name="source_account_id"
               control={form.control}
@@ -171,7 +176,7 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
                 <Select
                   {...field}
                   id="source"
-                  aria-label="From account"
+                  aria-label={t('From account')}
                   disabled={locked}
                   aria-invalid={!!form.formState.errors.source_account_id}
                   aria-describedby={
@@ -182,14 +187,16 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
                   options={eligible.map((a) => ({
                     value: a.id,
                     label: `${a.name} · ${a.account_number}`,
-                    description: `${formatVND(a.balance_vnd)} available · VND account`,
+                    description: t('{amount} available · VND account', {
+                      amount: formatVND(a.balance_vnd),
+                    }),
                   }))}
                 />
               )}
             />
             {source && (
               <small className="available" id="source-balance">
-                Available balance <strong>{formatVND(source.balance_vnd)}</strong>
+                {t('Available balance')} <strong>{formatVND(source.balance_vnd)}</strong>
               </small>
             )}
             {fieldError('source_account_id')}
@@ -197,15 +204,15 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
           <div className="form-section-heading">
             <span>02</span>
             <div>
-              <h3>Who are you sending to?</h3>
-              <p>Only fictional accounts in this demo.</p>
+              <h3>{t('Who are you sending to?')}</h3>
+              <p>{t('Only fictional accounts in this demo.')}</p>
             </div>
           </div>
           <div className="field">
             <div className="label-row">
-              <label htmlFor="saved-recipient">Saved recipient</label>
+              <label htmlFor="saved-recipient">{t('Saved recipient')}</label>
               <Link className="text-link" to="/beneficiaries">
-                Manage recipients
+                {t('Manage recipients')}
               </Link>
             </div>
             <Select
@@ -224,18 +231,20 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
                 )
               }
               options={[
-                { value: '', label: 'Enter an account ID manually' },
+                { value: '', label: t('Enter an account ID manually') },
                 ...(recipients.data || []).map((row) => ({
                   value: row.id,
                   label: row.nickname,
-                  description: `Fictional account · ${row.destination_account_id.slice(-6)}`,
+                  description: t('Fictional account · {suffix}', {
+                    suffix: row.destination_account_id.slice(-6),
+                  }),
                 })),
               ]}
             />
           </div>
           <div className="field">
             <div className="label-row">
-              <label htmlFor="recipient">Recipient account ID</label>
+              <label htmlFor="recipient">{t('Recipient account ID')}</label>
               <button
                 type="button"
                 className="text-button"
@@ -247,8 +256,10 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
                   )
                 }
               >
-                <UserRound size={13} /> Use {source?.id === BOB_ACCOUNT ? 'Alice' : 'Bob'}’s demo
-                account
+                <UserRound size={13} />{' '}
+                {t('Use {name}’s demo account', {
+                  name: source?.id === BOB_ACCOUNT ? 'Alice' : 'Bob',
+                })}
               </button>
             </div>
             <input
@@ -263,12 +274,12 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
           <div className="form-section-heading">
             <span>03</span>
             <div>
-              <h3>A few final details</h3>
-              <p>VND is a whole-number currency.</p>
+              <h3>{t('A few final details')}</h3>
+              <p>{t('VND is a whole-number currency.')}</p>
             </div>
           </div>
           <div className="field">
-            <label htmlFor="amount">Amount</label>
+            <label htmlFor="amount">{t('Amount')}</label>
             <div className="amount-input">
               <input
                 id="amount"
@@ -289,11 +300,11 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
           </div>
           <div className="field">
             <label htmlFor="memo">
-              Memo <span className="muted">(optional)</span>
+              {t('Memo')} <span className="muted">{t('(optional)')}</span>
             </label>
             <input
               id="memo"
-              placeholder="What’s this transfer for?"
+              placeholder={t('What’s this transfer for?')}
               maxLength={200}
               {...form.register('memo')}
               aria-describedby="memo-error"
@@ -302,10 +313,10 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
           </div>
           <div className="form-footer">
             <span>
-              <LockKeyhole size={14} /> Secure, simulated transfer
+              <LockKeyhole size={14} /> {t('Secure, simulated transfer')}
             </span>
             <button className="button primary" disabled={locked || !eligible.length}>
-              {preview.isPending ? 'Checking transfer…' : 'Review transfer'}{' '}
+              {preview.isPending ? t('Checking transfer…') : t('Review transfer')}{' '}
               <ArrowRight size={16} />
             </button>
           </div>
@@ -321,7 +332,9 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
       )}
       {(mutation.error || preview.error) && <ErrorAlert error={mutation.error || preview.error} />}
       {!eligible.length && (
-        <p role="status">No active source accounts. Frozen and closed accounts cannot send.</p>
+        <p role="status">
+          {t('No active source accounts. Frozen and closed accounts cannot send.')}
+        </p>
       )}
       {recipients.error && (
         <ErrorAlert error={recipients.error} retry={() => void recipients.refetch()} />
@@ -329,11 +342,12 @@ export function TransferForm({ accounts }: { accounts: Account[] }) {
       {uncertain && (
         <div className="retry-panel">
           <p>
-            Status unknown — check transaction history or retry safely. Your original amount,
-            recipient and request key are preserved.
+            {t(
+              'Status unknown — check transaction history or retry safely. Your original amount, recipient and request key are preserved.',
+            )}
           </p>
           <button className="button primary" disabled={mutation.isPending} onClick={send}>
-            {mutation.isPending ? 'Checking…' : 'Retry original transfer'} <Check size={16} />
+            {mutation.isPending ? t('Checking…') : t('Retry original transfer')} <Check size={16} />
           </button>
         </div>
       )}
