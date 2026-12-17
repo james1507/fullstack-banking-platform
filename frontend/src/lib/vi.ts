@@ -847,4 +847,13 @@ export const VI: Record<string, string> = {
   'Refresh session is invalid.': 'Phiên làm mới không hợp lệ.',
   'Sign in to continue.': 'Hãy đăng nhập để tiếp tục.',
   'Check the highlighted fields.': 'Hãy kiểm tra các trường được đánh dấu.',
+  // Simulated incident (operations, development only)
+  'Simulated incident': 'Sự cố giả lập',
+  'Development only. While it runs, every notification delivery fails and goes through the normal retries, then the dead-letter list below. Transfers, balances and the ledger are not touched.':
+    'Chỉ dùng khi phát triển. Trong lúc chạy, mọi lần gửi thông báo đều thất bại, đi qua các lần thử lại như bình thường rồi vào danh sách gửi thất bại bên dưới. Giao dịch, số dư và sổ cái không bị ảnh hưởng.',
+  'Notification delivery is failing on purpose until {time}.':
+    'Việc gửi thông báo đang được cố ý làm lỗi đến {time}.',
+  'No incident is running.': 'Không có sự cố nào đang chạy.',
+  'End incident': 'Kết thúc sự cố',
+  'Fail notification delivery for 5 minutes': 'Làm lỗi việc gửi thông báo trong 5 phút',
 };

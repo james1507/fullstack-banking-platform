@@ -114,3 +114,75 @@ def test_failing_delivery_backs_off_then_dead_letters_without_touching_money(
     assert balances(db) == posted
     queues = client.get(PATH + "/ops/queues", headers=operator(client)).json()
     assert [r["id"] for r in queues["dead_letters"]] == [str(event.id)]
+
+
+INCIDENT = PATH + "/ops/incidents/notification-delivery"
+
+
+def test_incident_simulation_is_absent_unless_enabled(client):
+    ops = operator(client)
+    assert client.put(INCIDENT, headers=ops, json={"minutes": 5}).status_code == 404
+    assert client.delete(INCIDENT, headers=ops).status_code == 404
+    assert client.get(PATH + "/ops/queues", headers=ops).json()["incident"] is None
+
+
+def test_incident_simulation_refuses_a_secure_cookie_deployment():
+    import pytest
+
+    from app.config import Settings
+
+    with pytest.raises(ValueError, match="local development"):
+        Settings(jwt_secret="x" * 32, cookie_secure=True, incident_simulation=True)
+
+
+def test_simulated_delivery_incident_dead_letters_then_recovers(client, headers, db, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings(), "incident_simulation", True)
+    assert send(client, headers, "m8-simulated-incident").status_code == 201
+    event = db.scalars(select(OutboxEvent).order_by(OutboxEvent.id)).first()
+    db.execute(update(OutboxEvent).where(OutboxEvent.id != event.id).values(state="SUPPRESSED"))
+    db.commit()
+    ops = operator(client)
+    for role in (headers, auth(client, "auditor@example.test")):
+        assert client.put(INCIDENT, headers=role, json={"minutes": 5}).status_code == 403
+    for minutes in (0, 11):
+        assert client.put(INCIDENT, headers=ops, json={"minutes": minutes}).status_code == 422
+    assert client.get(PATH + "/ops/queues", headers=ops).json()["incident"] == {
+        "active_until": None
+    }
+
+    assert client.put(INCIDENT, headers=ops, json={"minutes": 10}).status_code == 200
+    assert client.get(PATH + "/ops/queues", headers=ops).json()["incident"]["active_until"]
+    now = datetime.now(UTC)
+    for _ in range(worker.MAX_ATTEMPTS + 1):
+        now += timedelta(minutes=1)
+        assert worker.tick(now)
+    db.expire_all()
+    row = db.get(OutboxEvent, event.id)
+    assert (row.state, row.last_error_code) == ("DEAD_LETTER", "RETRY_EXHAUSTED")
+    assert db.scalar(select(Notification).where(Notification.event_id == event.id)) is None
+
+    assert client.delete(INCIDENT, headers=ops).json() == {"active_until": None}
+    assert client.post(f"{PATH}/ops/outbox/{event.id}/requeue", headers=ops, json=REASON)
+    while worker.tick(now):
+        pass
+    db.expire_all()
+    assert db.get(OutboxEvent, event.id).state == "DELIVERED"
+    actions = db.scalars(
+        select(AuditEvent.action).where(AuditEvent.target_type == "simulated_incident")
+    ).all()
+    assert sorted(actions) == ["INCIDENT_STARTED", "INCIDENT_STOPPED"]
+
+
+def test_simulated_incident_ends_by_itself(client, headers, db, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings(), "incident_simulation", True)
+    assert send(client, headers, "m8-incident-expires").status_code == 201
+    assert client.put(INCIDENT, headers=operator(client), json={"minutes": 1}).status_code == 200
+    while worker.tick(datetime.now(UTC) + timedelta(minutes=2)):
+        pass
+    db.expire_all()
+    states = set(db.scalars(select(OutboxEvent.state)))
+    assert states == {"DELIVERED"}

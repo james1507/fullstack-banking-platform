@@ -275,8 +275,13 @@ export function QueuesPage() {
     mutationFn: (id: string) => opsApi.requeue(id, reason),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['ops-queues'] }),
   });
+  const incident = useMutation({
+    mutationFn: opsApi.setIncident,
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['ops-queues'] }),
+  });
   const data = query.data;
   const healthy = data?.workers.some((row) => !row.stale);
+  const incidentUntil = data?.incident?.active_until;
   return (
     <>
       <PageHeading
@@ -346,6 +351,33 @@ export function QueuesPage() {
                 })}
               </p>
             </section>
+            {data.incident && (
+              <section className="panel settings-panel">
+                <h2>{t('Simulated incident')}</h2>
+                <p className="muted">
+                  {t(
+                    'Development only. While it runs, every notification delivery fails and goes through the normal retries, then the dead-letter list below. Transfers, balances and the ledger are not touched.',
+                  )}
+                </p>
+                {incident.error && <ErrorAlert error={incident.error} />}
+                <p role="status" className={incidentUntil ? 'budget-over' : 'muted'}>
+                  {incidentUntil
+                    ? t('Notification delivery is failing on purpose until {time}.', {
+                        time: formatDate(incidentUntil),
+                      })
+                    : t('No incident is running.')}
+                </p>
+                <button
+                  className="button secondary"
+                  disabled={incident.isPending}
+                  onClick={() => incident.mutate(incidentUntil ? null : 5)}
+                >
+                  {incidentUntil
+                    ? t('End incident')
+                    : t('Fail notification delivery for 5 minutes')}
+                </button>
+              </section>
+            )}
             <section className="panel settings-panel">
               <h2>{t('Dead-lettered notifications')}</h2>
               {requeue.error && <ErrorAlert error={requeue.error} />}
