@@ -7,6 +7,7 @@ import { amountInput } from './TransferForm';
 import { PageHeading } from './pages';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
 import { Select } from './components/Select';
+import { t } from './lib/i18n';
 
 export function goalPercent(goal: Pick<Goal, 'balance_vnd' | 'target_vnd'>) {
   // BigInt: balance × 100 can pass Number.MAX_SAFE_INTEGER.
@@ -36,9 +37,11 @@ export function GoalsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="LITTLE BY LITTLE"
-        title="Savings goals."
-        description="Give an account a target. Progress is simply that account's balance, so moving money in or out updates it."
+        eyebrow={t('LITTLE BY LITTLE')}
+        title={t('Savings goals.')}
+        description={t(
+          "Give an account a target. Progress is simply that account's balance, so moving money in or out updates it.",
+        )}
       />
       {remove.error && <ErrorAlert error={remove.error} />}
       {goals.isPending ? (
@@ -46,7 +49,9 @@ export function GoalsPage() {
       ) : goals.error ? (
         <ErrorAlert error={goals.error} retry={() => void goals.refetch()} />
       ) : !goals.data.length ? (
-        <EmptyState title="No goals yet">Pick an account below and set a target.</EmptyState>
+        <EmptyState title={t('No goals yet')}>
+          {t('Pick an account below and set a target.')}
+        </EmptyState>
       ) : (
         <div className="recipient-grid">
           {goals.data.map((goal) => {
@@ -56,15 +61,18 @@ export function GoalsPage() {
               <article className="panel settings-panel budget-row" key={goal.id}>
                 <span className="eyebrow">
                   {goal.account_name}
-                  {goal.target_date && ` · by ${goal.target_date}`}
+                  {goal.target_date && ` · ${t('by {date}', { date: goal.target_date })}`}
                 </span>
                 <h2>{goal.name}</h2>
                 <p className={goal.reached ? 'success-text' : 'muted'}>
-                  {formatVND(goal.balance_vnd)} of {formatVND(goal.target_vnd)} · {percent}%
-                  {goal.reached && ' · Reached'}
+                  {t('{balance} of {target}', {
+                    balance: formatVND(goal.balance_vnd),
+                    target: formatVND(goal.target_vnd),
+                  })}{' '}
+                  · {percent}%{goal.reached && ` · ${t('Reached')}`}
                 </p>
                 <progress
-                  aria-label={`${goal.name} progress`}
+                  aria-label={t('{name} progress', { name: goal.name })}
                   value={Math.min(percent, 100)}
                   max={100}
                 />
@@ -72,18 +80,18 @@ export function GoalsPage() {
                   {goal.account_status === 'ACTIVE' &&
                     (topUp ? (
                       <Link className="button primary" to={topUp}>
-                        Add money
+                        {t('Add money')}
                       </Link>
                     ) : (
-                      <span className="muted">Open another account to move money in.</span>
+                      <span className="muted">{t('Open another account to move money in.')}</span>
                     ))}
                   <button
                     className="button secondary"
-                    aria-label={`Delete ${goal.name}`}
+                    aria-label={t('Delete {name}', { name: goal.name })}
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(goal.id)}
                   >
-                    Delete
+                    {t('Delete')}
                   </button>
                 </div>
               </article>
@@ -92,10 +100,10 @@ export function GoalsPage() {
         </div>
       )}
       <section className="panel settings-panel">
-        <h2>New goal</h2>
+        <h2>{t('New goal')}</h2>
         {!free.length ? (
           <p className="muted">
-            Every open account already has a goal. Open a savings account to add another.
+            {t('Every open account already has a goal. Open a savings account to add another.')}
           </p>
         ) : (
           <form
@@ -122,7 +130,7 @@ export function GoalsPage() {
           >
             <div className="filter-grid">
               <div className="field">
-                <label htmlFor="goal-account">Account</label>
+                <label htmlFor="goal-account">{t('Account')}</label>
                 <Select
                   id="goal-account"
                   value={chosen}
@@ -134,21 +142,21 @@ export function GoalsPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="goal-name">Name</label>
+                <label htmlFor="goal-name">{t('Name')}</label>
                 <input id="goal-name" name="name" maxLength={50} required />
               </div>
               <div className="field">
-                <label htmlFor="goal-target">Target (VND)</label>
+                <label htmlFor="goal-target">{t('Target (VND)')}</label>
                 <input id="goal-target" name="target" inputMode="numeric" required />
               </div>
               <div className="field">
-                <label htmlFor="goal-date">Target date (optional)</label>
+                <label htmlFor="goal-date">{t('Target date (optional)')}</label>
                 <input id="goal-date" name="date" type="date" />
               </div>
             </div>
             {(formError || create.error) && <ErrorAlert error={formError || create.error} />}
             <button className="button primary" disabled={create.isPending}>
-              Create goal
+              {t('Create goal')}
             </button>
           </form>
         )}
