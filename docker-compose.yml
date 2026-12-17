@@ -41,6 +41,13 @@ services:
       retries: 20
     volumes:
       - ./migration:/migration:ro
+  # Backend image with pytest and ruff, for `make test-backend` and `make lint`; never started by `up`.
+  backend-dev:
+    extends: backend
+    build:
+      context: ./backend
+      target: dev
+    profiles: [tools]
   worker:
     build: ./backend
     command: ["python", "-m", "app.worker"]
