@@ -2,8 +2,10 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
+import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 
 from app import worker
 from app.config import settings
@@ -125,6 +127,7 @@ def test_profile_update_validation_and_muted_delivery(client, headers, db):
         {"muted_notification_kinds": ["SPAM"]},
         {"role": "OPERATIONS"},
         {"email": "x@example.test"},
+        {"locale": "fr"},
     ):
         assert client.patch(url, headers=headers, json=bad).status_code == 422, bad
     updated = client.patch(
@@ -142,6 +145,12 @@ def test_profile_update_validation_and_muted_delivery(client, headers, db):
         "CUSTOMER",
     )
     assert updated["muted_notification_kinds"] == ["TRANSFER_POSTED"]
+    assert updated["locale"] == "en"
+    assert client.patch(url, headers=headers, json={"locale": "vi"}).json()["locale"] == "vi"
+    assert client.get(url, headers=headers).json()["locale"] == "vi"
+    with pytest.raises(IntegrityError):  # the database refuses unsupported locales too
+        db.execute(text("UPDATE users SET locale = 'fr'"))
+    db.rollback()
 
     assert send(client, headers, "m7-muted-00001").status_code == 201
     while worker.tick(datetime.now(UTC) + timedelta(minutes=5)):

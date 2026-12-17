@@ -28,6 +28,7 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | GET | `/savings-goals` | Own goals with `account_name`, `account_status`, live `balance_vnd`, `reached` |
 | POST | `/savings-goals` | `{account_id, name, target_vnd, target_date?}`; own non-closed account; 409 `GOAL_EXISTS` (one per account) / `GOAL_LIMIT` (20) |
 | DELETE | `/savings-goals/{id}` | Own goal only; 204; the account and its money are untouched |
+| PATCH | `/auth/me` `{locale}` | Interface language `en` or `vi` (also stored with a database check); returned on `GET /auth/me` |
 | GET/POST | `/support/tickets` | Customer: own requests / open `{subject, category: TRANSFER\|ACCOUNT\|OTHER, body, transfer_id?}`; transfer must be one they sent or received; 409 `TOO_MANY_OPEN_TICKETS` (5) |
 | GET | `/support/tickets/{id}` | Own request with messages (`from_staff`, never staff identity) |
 | POST | `/support/tickets/{id}/messages`, `/support/tickets/{id}/close` | Customer reply sets OPEN; closed → 409 `TICKET_CLOSED`; close idempotent |

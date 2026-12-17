@@ -5,6 +5,7 @@ import { useAuth } from './auth';
 import { CalendarClock, PieChart } from 'lucide-react';
 import { analyticsApi, api, scheduleApi } from './lib/api';
 import { formatDate, formatVND } from './lib/format';
+import { getLocale, t } from './lib/i18n';
 import { PageHeading } from './pages';
 import { Select } from './components/Select';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
@@ -21,12 +22,16 @@ export function previousMonth(month: string) {
 }
 
 export function trendLabel(current: bigint, previous: bigint) {
-  if (previous === 0n) return current === 0n ? 'Same as last month' : 'Nothing spent last month';
+  if (previous === 0n)
+    return current === 0n ? t('Same as last month') : t('Nothing spent last month');
   // Integer percent, rounded half away from zero, without leaving BigInt.
   const scaled = ((current - previous) * 200n) / previous;
   const percent = (scaled + (scaled < 0n ? -1n : 1n)) / 2n;
-  if (percent === 0n) return 'Same as last month';
-  return `${percent > 0n ? '▲' : '▼'} ${percent < 0n ? -percent : percent}% vs last month`;
+  if (percent === 0n) return t('Same as last month');
+  return t('{arrow} {percent}% vs last month', {
+    arrow: percent > 0n ? '▲' : '▼',
+    percent: String(percent < 0n ? -percent : percent),
+  });
 }
 
 /** Overview KPIs built on the same classification as the Insights page. */
@@ -49,8 +54,8 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
     current.data && previous.data
       ? trendLabel(BigInt(current.data.spending_vnd), BigInt(previous.data.spending_vnd))
       : current.error || previous.error
-        ? 'Trend unavailable'
-        : 'Loading…';
+        ? t('Trend unavailable')
+        : t('Loading…');
   const active = schedules.data ?? [];
   // shortcut: "next run" is taken from the newest 100 active plans; fine until someone keeps more.
   const next = active
@@ -64,7 +69,7 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
           <PieChart size={18} />
         </span>
         <div>
-          <p>Spent this month</p>
+          <p>{t('Spent this month')}</p>
           <strong>{spent}</strong>
           <small className="stat-trend">{trend}</small>
         </div>
@@ -74,7 +79,7 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
           <CalendarClock size={18} />
         </span>
         <div>
-          <p>Active schedules</p>
+          <p>{t('Active schedules')}</p>
           <strong>
             {!schedules.data
               ? '—'
@@ -84,12 +89,12 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
           </strong>
           <small className="stat-trend">
             {schedules.error
-              ? 'Unavailable'
+              ? t('Unavailable')
               : next
-                ? `Next ${formatDate(next)}`
+                ? t('Next {date}', { date: formatDate(next) })
                 : schedules.data
-                  ? 'None pending'
-                  : 'Loading…'}
+                  ? t('None pending')
+                  : t('Loading…')}
           </small>
         </div>
       </Link>
@@ -450,9 +455,10 @@ export function barPercent(value: bigint, max: bigint) {
 }
 
 const monthLabel = (month: string) =>
-  new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${month}-01T00:00:00Z`),
-  );
+  new Intl.DateTimeFormat(getLocale() === 'vi' ? 'vi-VN' : 'en-GB', {
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${month}-01T00:00:00Z`));
 
 export function SpendingTrend() {
   const trend = useQuery({ queryKey: ['analytics', 'trend'], queryFn: analyticsApi.trend });
@@ -471,40 +477,46 @@ export function SpendingTrend() {
     <section className="panel trend-panel">
       <div className="section-heading">
         <div>
-          <h2>Last six months</h2>
+          <h2>{t('Last six months')}</h2>
           <p>
-            Money out to others and in from others; moves between your own accounts are left out.
+            {t(
+              'Money out to others and in from others; moves between your own accounts are left out.',
+            )}
           </p>
         </div>
         <Link className="text-link" to="/analytics">
-          Details
+          {t('Details')}
         </Link>
       </div>
-      <ul className="trend-chart" aria-label="Spending and income by month">
+      <ul className="trend-chart" aria-label={t('Spending and income by month')}>
         {rows.map((row) => (
           <li key={row.month}>
             <div className="trend-bars">
               <span
                 className="trend-bar spent"
                 style={{ height: `${barPercent(row.spent, max)}%` }}
-                title={`Spent ${formatVND(row.spent)}`}
+                title={`${t('Spent')} ${formatVND(row.spent)}`}
               />
               <span
                 className="trend-bar received"
                 style={{ height: `${barPercent(row.received, max)}%` }}
-                title={`Received ${formatVND(row.received)}`}
+                title={`${t('Received')} ${formatVND(row.received)}`}
               />
             </div>
             <span className="trend-month">{monthLabel(row.month)}</span>
             <span className="sr-only">
-              {monthLabel(row.month)}: spent {formatVND(row.spent)}, received{' '}
-              {formatVND(row.received)}
+              {t('{month}: spent {spent}, received {received}', {
+                month: monthLabel(row.month),
+                spent: formatVND(row.spent),
+                received: formatVND(row.received),
+              })}
             </span>
           </li>
         ))}
       </ul>
       <p className="trend-legend muted">
-        <span className="trend-key spent" /> Spent <span className="trend-key received" /> Received
+        <span className="trend-key spent" /> {t('Spent')} <span className="trend-key received" />{' '}
+        {t('Received')}
       </p>
     </section>
   );

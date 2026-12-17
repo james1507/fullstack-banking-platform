@@ -1,7 +1,10 @@
+import { getLocale } from './i18n';
+
+// Vietnamese groups thousands with dots (1.150.000 ₫); English with commas.
 export const formatVND = (value: number | bigint) =>
-  `${new Intl.NumberFormat('en-US').format(value)} ₫`;
+  `${new Intl.NumberFormat(getLocale() === 'vi' ? 'vi-VN' : 'en-US').format(value)} ₫`;
 export const formatDate = (value: string) =>
-  new Intl.DateTimeFormat('en-GB', {
+  new Intl.DateTimeFormat(getLocale() === 'vi' ? 'vi-VN' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

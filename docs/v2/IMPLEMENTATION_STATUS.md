@@ -116,6 +116,10 @@ Secondary pages (accounts detail, recipients, reporting, schedules, inbox, setti
 
 `scripts/measure-latency.py` (standard library only) runs after Playwright on the disposable E2E stack: 4 concurrent clients × 25 rounds of five requests including a real transfer, failing if any endpoint's p95 exceeds 500 ms. First run: p95 between 22 and 44 ms; transfers are slowest because every client debits the same account. Results are in SLO_AND_METRICS.
 
+## Vietnamese interface, part 1 (17 December 2026)
+
+Migration 013 constrains `users.locale` to `en`/`vi`; `PATCH /auth/me` accepts `locale`. The frontend has a dependency-free translator (`lib/i18n.ts`): English text is the key into `lib/vi.ts`, so untranslated strings fall back to English; `{name}` placeholders are filled per call. Switching language remounts the routed pages so every string, money and date format follows; the choice is kept in `localStorage` before sign-in and in the profile after, and the profile wins on sign-in. Translated now: app shell and navigation, sign-in page, dashboard (KPIs, six-month chart, balance and account cards, recent activity). Tests: fallback, placeholders, Vietnamese money format, every Vietnamese string uses the same placeholders as its key, toggle saves to the profile only when signed in; backend accepts `vi`, rejects `fr` at the API and in the database. Local checks: 108 frontend unit, 13 E2E.
+
 ## Next action
 
-M9 is complete. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Translate the remaining pages (transfers and history, accounts, recipients, statements, insights, schedules, templates, goals, support, inbox, settings, operations), one group per PR. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).

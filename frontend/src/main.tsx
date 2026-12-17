@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { Fragment, lazy, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,6 +18,13 @@ import {
   ReceiptPage,
 } from './pages';
 import './styles.css';
+import { getLocale, useLocale } from './lib/i18n';
+
+document.documentElement.lang = getLocale();
+/** Changing language remounts the pages, so every string and number format follows it. */
+function LocaleRoot({ children }: { children: ReactNode }) {
+  return <Fragment key={useLocale()}>{children}</Fragment>;
+}
 
 // Pages below load on first visit; AppShell shows a skeleton meanwhile.
 const NewAccountPage = lazy(() =>
@@ -73,48 +80,50 @@ createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<ProtectedRoute />}>
-            <Route element={<AppShell />}>
-              <Route index element={<DashboardPage />} />
-              <Route element={<RoleGuard roles={['CUSTOMER']} />}>
-                <Route path="accounts" element={<AccountsPage />} />
-                <Route path="accounts/new" element={<NewAccountPage />} />
-                <Route path="accounts/:id" element={<AccountDetailPage />} />
-                <Route path="beneficiaries" element={<BeneficiariesPage />} />
-                <Route path="beneficiaries/new" element={<NewBeneficiaryPage />} />
-                <Route path="statements" element={<StatementsPage />} />
-                <Route path="analytics" element={<AnalyticsPage />} />
-                <Route path="scheduled-transfers" element={<SchedulesPage />} />
-                <Route path="templates" element={<TemplatesPage />} />
-                <Route path="goals" element={<GoalsPage />} />
-                <Route path="support" element={<SupportPage />} />
-                <Route path="support/:id" element={<TicketPage />} />
-                <Route path="scheduled-transfers/new" element={<NewSchedulePage />} />
-                <Route path="scheduled-transfers/:id" element={<ScheduleDetailPage />} />
-                <Route path="notifications" element={<InboxPage />} />
-                <Route path="transfers/search" element={<AdvancedHistoryPage />} />
-                <Route path="transfers" element={<HistoryPage />} />
-                <Route path="transfers/new" element={<NewTransferPage />} />
-                <Route path="transfers/:id" element={<ReceiptPage />} />
+        <LocaleRoot>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppShell />}>
+                <Route index element={<DashboardPage />} />
+                <Route element={<RoleGuard roles={['CUSTOMER']} />}>
+                  <Route path="accounts" element={<AccountsPage />} />
+                  <Route path="accounts/new" element={<NewAccountPage />} />
+                  <Route path="accounts/:id" element={<AccountDetailPage />} />
+                  <Route path="beneficiaries" element={<BeneficiariesPage />} />
+                  <Route path="beneficiaries/new" element={<NewBeneficiaryPage />} />
+                  <Route path="statements" element={<StatementsPage />} />
+                  <Route path="analytics" element={<AnalyticsPage />} />
+                  <Route path="scheduled-transfers" element={<SchedulesPage />} />
+                  <Route path="templates" element={<TemplatesPage />} />
+                  <Route path="goals" element={<GoalsPage />} />
+                  <Route path="support" element={<SupportPage />} />
+                  <Route path="support/:id" element={<TicketPage />} />
+                  <Route path="scheduled-transfers/new" element={<NewSchedulePage />} />
+                  <Route path="scheduled-transfers/:id" element={<ScheduleDetailPage />} />
+                  <Route path="notifications" element={<InboxPage />} />
+                  <Route path="transfers/search" element={<AdvancedHistoryPage />} />
+                  <Route path="transfers" element={<HistoryPage />} />
+                  <Route path="transfers/new" element={<NewTransferPage />} />
+                  <Route path="transfers/:id" element={<ReceiptPage />} />
+                </Route>
+                <Route element={<RoleGuard roles={['OPERATIONS']} />}>
+                  <Route path="ops" element={<OperationsPage />} />
+                  <Route path="ops/queues" element={<QueuesPage />} />
+                  <Route path="ops/support" element={<SupportQueuePage />} />
+                  <Route path="ops/support/:id" element={<TicketPage staff />} />
+                </Route>
+                <Route element={<RoleGuard roles={['OPERATIONS', 'AUDITOR']} />}>
+                  <Route path="audit" element={<AuditPage />} />
+                  <Route path="ops/reconciliation" element={<ReconciliationPage />} />
+                </Route>
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="about" element={<AboutPage />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Route>
-              <Route element={<RoleGuard roles={['OPERATIONS']} />}>
-                <Route path="ops" element={<OperationsPage />} />
-                <Route path="ops/queues" element={<QueuesPage />} />
-                <Route path="ops/support" element={<SupportQueuePage />} />
-                <Route path="ops/support/:id" element={<TicketPage staff />} />
-              </Route>
-              <Route element={<RoleGuard roles={['OPERATIONS', 'AUDITOR']} />}>
-                <Route path="audit" element={<AuditPage />} />
-                <Route path="ops/reconciliation" element={<ReconciliationPage />} />
-              </Route>
-              <Route path="settings" element={<SettingsPage />} />
-              <Route path="about" element={<AboutPage />} />
-              <Route path="*" element={<NotFoundPage />} />
             </Route>
-          </Route>
-        </Routes>
+          </Routes>
+        </LocaleRoot>
       </AuthProvider>
     </BrowserRouter>
   </QueryClientProvider>,

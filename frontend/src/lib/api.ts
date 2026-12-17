@@ -579,6 +579,7 @@ export const settingsApi = {
     display_name?: string;
     timezone?: string;
     muted_notification_kinds?: string[];
+    locale?: 'en' | 'vi';
   }) => request('/auth/me', userSchema, { method: 'PATCH', body: JSON.stringify(payload) }),
   changePassword: (current_password: string, new_password: string) =>
     noContent('/auth/password', {
