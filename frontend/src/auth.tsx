@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [boot]);
   useEffect(() => {
     // The profile is the source of truth once signed in; before that, the browser's last choice.
-    if (user?.locale === 'en' || user?.locale === 'vi') setLocale(user.locale);
+    if (user?.locale === 'en' || user?.locale === 'vi') void setLocale(user.locale);
   }, [user]);
   useEffect(() => {
     const expire = () => {

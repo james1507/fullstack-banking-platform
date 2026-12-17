@@ -15,15 +15,15 @@ vi.mock('../lib/api', async (original) => ({
   settingsApi: { updateProfile: vi.fn() },
 }));
 
-afterEach(() => {
-  setLocale('en');
+afterEach(async () => {
+  await setLocale('en');
   auth.user = null;
   vi.clearAllMocks();
 });
 
-it('translates known strings, falls back to English and fills placeholders', () => {
+it('translates known strings, falls back to English and fills placeholders', async () => {
   expect(t('Sign out')).toBe('Sign out');
-  setLocale('vi');
+  await setLocale('vi');
   expect(t('Sign out')).toBe('Đăng xuất');
   expect(t('A string nobody translated')).toBe('A string nobody translated');
   expect(t('Looking good, {name}.', { name: 'Alice' })).toBe('Mọi thứ ổn cả, Alice.');
@@ -32,9 +32,9 @@ it('translates known strings, falls back to English and fills placeholders', () 
   expect(localStorage.getItem('moneta.locale')).toBe('vi');
 });
 
-it('formats money the Vietnamese way when Vietnamese is chosen', () => {
+it('formats money the Vietnamese way when Vietnamese is chosen', async () => {
   expect(formatVND(1150000)).toBe('1,150,000 ₫');
-  setLocale('vi');
+  await setLocale('vi');
   expect(formatVND(1150000n)).toBe('1.150.000 ₫');
 });
 
@@ -49,7 +49,7 @@ it('toggle switches at once and saves the choice to a signed-in profile', async 
   vi.mocked(settingsApi.updateProfile).mockResolvedValue({ locale: 'vi' } as never);
   render(<LanguageToggle />);
   await user.click(screen.getByRole('button', { name: 'Switch to Vietnamese' }));
-  expect(getLocale()).toBe('vi');
+  await waitFor(() => expect(getLocale()).toBe('vi'));
   expect(settingsApi.updateProfile).toHaveBeenCalledWith({ locale: 'vi' });
   await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ locale: 'vi' }));
   expect(screen.getByRole('button', { name: 'Chuyển sang tiếng Anh' })).toHaveTextContent('VI');
@@ -59,7 +59,7 @@ it('toggle works signed out without calling the API', async () => {
   const user = userEvent.setup();
   render(<LanguageToggle />);
   await user.click(screen.getByRole('button', { name: 'Switch to Vietnamese' }));
-  expect(getLocale()).toBe('vi');
+  await waitFor(() => expect(getLocale()).toBe('vi'));
   expect(settingsApi.updateProfile).not.toHaveBeenCalled();
 });
 
@@ -81,8 +81,8 @@ it('every literal passed to t() has a Vietnamese entry', async () => {
   expect([...missing]).toEqual([]);
 });
 
-it('shows API error messages in the chosen language, with unknown ones left as sent', () => {
-  setLocale('vi');
+it('shows API error messages in the chosen language, with unknown ones left as sent', async () => {
+  await setLocale('vi');
   const { rerender } = render(
     <ErrorAlert
       error={
@@ -99,4 +99,14 @@ it('shows API error messages in the chosen language, with unknown ones left as s
   expect(screen.getByRole('alert')).toHaveTextContent('Mã yêu cầu: req-1');
   rerender(<ErrorAlert error={new APIError('NEW_CODE', 'A message the dictionary lacks.', 400)} />);
   expect(screen.getByRole('alert')).toHaveTextContent('A message the dictionary lacks.');
+});
+
+it('switches only after the dictionary loads, and the last choice wins', async () => {
+  const toVietnamese = setLocale('vi');
+  expect(getLocale()).toBe('en'); // nothing half-translated while the chunk loads
+  const backToEnglish = setLocale('en');
+  await Promise.all([toVietnamese, backToEnglish]);
+  expect(getLocale()).toBe('en');
+  await setLocale('vi');
+  expect(t('Sign out')).toBe('Đăng xuất');
 });
