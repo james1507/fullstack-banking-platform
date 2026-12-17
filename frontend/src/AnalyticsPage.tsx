@@ -102,7 +102,7 @@ export function DashboardKpis({ timezone }: { timezone: string }) {
   );
 }
 
-const KIND_LABEL = { SPENDING: 'Spending', INCOME: 'Income', INTERNAL: 'Own accounts' };
+const KIND_LABEL = { SPENDING: t('Spending'), INCOME: t('Income'), INTERNAL: t('Own accounts') };
 
 export function AnalyticsPage() {
   const { user } = useAuth();
@@ -148,21 +148,23 @@ export function AnalyticsPage() {
     onSuccess: refresh,
   });
   const categoryOptions = [
-    { value: '', label: 'Uncategorized' },
+    { value: '', label: t('Uncategorized') },
     ...(categories.data || []).map((row) => ({ value: row.id, label: row.name })),
   ];
   const data = report.data;
   return (
     <>
       <PageHeading
-        eyebrow="WHERE THE MONEY WENT"
-        title="Monthly insights."
-        description="Exact server-side totals for one calendar month. Moving money between your own accounts is shown separately and never counts as spending or income."
+        eyebrow={t('WHERE THE MONEY WENT')}
+        title={t('Monthly insights.')}
+        description={t(
+          'Exact server-side totals for one calendar month. Moving money between your own accounts is shown separately and never counts as spending or income.',
+        )}
       />
       <section className="panel settings-panel search-panel">
         <div className="filter-grid">
           <div className="field">
-            <label htmlFor="analytics-month">Month</label>
+            <label htmlFor="analytics-month">{t('Month')}</label>
             <input
               id="analytics-month"
               type="month"
@@ -172,13 +174,13 @@ export function AnalyticsPage() {
             />
           </div>
           <div className="field">
-            <label htmlFor="analytics-account">Perspective</label>
+            <label htmlFor="analytics-account">{t('Perspective')}</label>
             <Select
               id="analytics-account"
               value={account}
               onChange={setAccount}
               options={[
-                { value: '', label: 'All your accounts' },
+                { value: '', label: t('All your accounts') },
                 ...(accounts.data || []).map((row) => ({
                   value: row.id,
                   label: row.name,
@@ -188,7 +190,7 @@ export function AnalyticsPage() {
             />
           </div>
         </div>
-        <p className="muted">Calendar month in {timezone}.</p>
+        <p className="muted">{t('Calendar month in {zone}.', { zone: timezone })}</p>
       </section>
       {mutation.error && <ErrorAlert error={mutation.error} />}
       {report.isPending ? (
@@ -200,32 +202,36 @@ export function AnalyticsPage() {
           <>
             <section className="panel settings-panel search-panel">
               <span className="eyebrow">
-                {data.month} · {data.transfer_count} committed transfers
+                {t('{month} · {count} committed transfers', {
+                  month: data.month,
+                  count: data.transfer_count,
+                })}
               </span>
               <dl className="statement-totals">
                 <div>
-                  <dt>Spending</dt>
+                  <dt>{t('Spending')}</dt>
                   <dd>{formatVND(BigInt(data.spending_vnd))}</dd>
                 </div>
                 <div>
-                  <dt>Income</dt>
+                  <dt>{t('Income')}</dt>
                   <dd>{formatVND(BigInt(data.income_vnd))}</dd>
                 </div>
                 <div>
-                  <dt>Net</dt>
+                  <dt>{t('Net')}</dt>
                   <dd>{formatVND(BigInt(data.net_vnd))}</dd>
                 </div>
                 <div>
-                  <dt>Between own accounts</dt>
+                  <dt>{t('Between own accounts')}</dt>
                   <dd>{formatVND(BigInt(data.internal_vnd))}</dd>
                 </div>
               </dl>
             </section>
             <section className="panel settings-panel">
-              <h2>Monthly budgets</h2>
+              <h2>{t('Monthly budgets')}</h2>
               <p className="muted">
-                Spending you tag with a category, across all your accounts. You get an inbox alert
-                at 80% and at 100%.
+                {t(
+                  'Spending you tag with a category, across all your accounts. You get an inbox alert at 80% and at 100%.',
+                )}
               </p>
               {data.budgets.map((row) => {
                 const percent = Number((BigInt(row.spent_vnd) * 100n) / BigInt(row.limit_vnd));
@@ -234,8 +240,11 @@ export function AnalyticsPage() {
                     <div className="action-row">
                       <strong>{row.name}</strong>
                       <span className={percent >= 100 ? 'budget-over' : 'muted'}>
-                        {formatVND(BigInt(row.spent_vnd))} of {formatVND(BigInt(row.limit_vnd))} ·{' '}
-                        {percent}%
+                        {t('{balance} of {target}', {
+                          balance: formatVND(BigInt(row.spent_vnd)),
+                          target: formatVND(BigInt(row.limit_vnd)),
+                        })}{' '}
+                        · {percent}%
                       </span>
                       <button
                         type="button"
@@ -245,11 +254,11 @@ export function AnalyticsPage() {
                           mutation.mutate({ kind: 'budget', id: row.category_id, limit: null })
                         }
                       >
-                        Remove {row.name} budget
+                        {t('Remove {name} budget', { name: row.name })}
                       </button>
                     </div>
                     <progress
-                      aria-label={`${row.name} budget used`}
+                      aria-label={t('{name} budget used', { name: row.name })}
                       value={Math.min(percent, 100)}
                       max={100}
                     />
@@ -263,60 +272,60 @@ export function AnalyticsPage() {
                     setBudgetError(null);
                     const text = String(new FormData(event.currentTarget).get('limit')).trim();
                     const limit = Number(text);
-                    if (!budgetCategory) setBudgetError(new Error('Choose a category.'));
+                    if (!budgetCategory) setBudgetError(new Error(t('Choose a category.')));
                     else if (!/^[1-9][0-9]*$/.test(text) || !Number.isSafeInteger(limit))
-                      setBudgetError(new Error('Enter a whole VND amount above zero.'));
+                      setBudgetError(new Error(t('Enter a whole VND amount above zero.')));
                     else mutation.mutate({ kind: 'budget', id: budgetCategory, limit });
                   }}
                 >
                   <div className="filter-grid">
                     <div className="field">
-                      <label htmlFor="budget-category">Category</label>
+                      <label htmlFor="budget-category">{t('Category')}</label>
                       <Select
                         id="budget-category"
                         value={budgetCategory}
                         onChange={setBudgetCategory}
                         options={[
-                          { value: '', label: 'Choose a category' },
+                          { value: '', label: t('Choose a category') },
                           ...categories.data.map((row) => ({ value: row.id, label: row.name })),
                         ]}
                       />
                     </div>
                     <div className="field">
-                      <label htmlFor="budget-limit">Monthly limit (VND)</label>
+                      <label htmlFor="budget-limit">{t('Monthly limit (VND)')}</label>
                       <input id="budget-limit" name="limit" inputMode="numeric" required />
                     </div>
                   </div>
                   {budgetError && <ErrorAlert error={budgetError} />}
                   <button className="button primary" disabled={mutation.isPending}>
-                    Save budget
+                    {t('Save budget')}
                   </button>
                 </form>
               ) : (
-                <p className="muted">Add a category below to set a budget.</p>
+                <p className="muted">{t('Add a category below to set a budget.')}</p>
               )}
             </section>
             <section className="panel settings-panel">
-              <h2>By category</h2>
+              <h2>{t('By category')}</h2>
               {!data.categories.length ? (
-                <EmptyState title="Nothing to break down">
-                  No spending or income in this month.
+                <EmptyState title={t('Nothing to break down')}>
+                  {t('No spending or income in this month.')}
                 </EmptyState>
               ) : (
                 <div className="table-scroll">
-                  <table aria-label="Category totals">
+                  <table aria-label={t('Category totals')}>
                     <thead>
                       <tr>
-                        <th>Category</th>
-                        <th className="text-right">Spending</th>
-                        <th className="text-right">Income</th>
-                        <th className="text-right">Transfers</th>
+                        <th>{t('Category')}</th>
+                        <th className="text-right">{t('Spending')}</th>
+                        <th className="text-right">{t('Income')}</th>
+                        <th className="text-right">{t('Transfers')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.categories.map((row) => (
                         <tr key={row.category_id || 'none'}>
-                          <td>{row.name}</td>
+                          <td>{row.category_id ? row.name : t('Uncategorized')}</td>
                           <td className="text-right">{formatVND(BigInt(row.spending_vnd))}</td>
                           <td className="text-right">{formatVND(BigInt(row.income_vnd))}</td>
                           <td className="text-right">{row.transfer_count}</td>
@@ -328,19 +337,21 @@ export function AnalyticsPage() {
               )}
             </section>
             <section className="panel settings-panel">
-              <h2>Categorise transfers</h2>
+              <h2>{t('Categorise transfers')}</h2>
               {!data.items.length ? (
-                <EmptyState title="A quiet month">No committed transfers in this month.</EmptyState>
+                <EmptyState title={t('A quiet month')}>
+                  {t('No committed transfers in this month.')}
+                </EmptyState>
               ) : (
                 <div className="table-scroll">
-                  <table aria-label="Transfers this month">
+                  <table aria-label={t('Transfers this month')}>
                     <thead>
                       <tr>
-                        <th>Transfer</th>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th className="text-right">Amount</th>
-                        <th>Category</th>
+                        <th>{t('Transfer')}</th>
+                        <th>{t('Date')}</th>
+                        <th>{t('Type')}</th>
+                        <th className="text-right">{t('Amount')}</th>
+                        <th>{t('Category')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -355,7 +366,9 @@ export function AnalyticsPage() {
                           <td className="text-right">{formatVND(row.amount_vnd)}</td>
                           <td>
                             <Select
-                              aria-label={`Category for ${row.reference}`}
+                              aria-label={t('Category for {reference}', {
+                                reference: row.reference,
+                              })}
                               value={row.category_id || ''}
                               disabled={mutation.isPending}
                               onChange={(value) =>
@@ -374,8 +387,10 @@ export function AnalyticsPage() {
                   </table>
                   {data.transfer_count > data.items.length && (
                     <p className="muted">
-                      Showing the latest {data.items.length} of {data.transfer_count}. Totals
-                      include every transfer.
+                      {t('Showing the latest {shown} of {total}. Totals include every transfer.', {
+                        shown: data.items.length,
+                        total: data.transfer_count,
+                      })}
                     </p>
                   )}
                 </div>
@@ -385,9 +400,9 @@ export function AnalyticsPage() {
         )
       )}
       <section className="panel settings-panel">
-        <h2>Your categories</h2>
+        <h2>{t('Your categories')}</h2>
         <p className="muted">
-          Private to you. Deleting one returns its transfers to Uncategorized.
+          {t('Private to you. Deleting one returns its transfers to Uncategorized.')}
         </p>
         <form
           onSubmit={(event) => {
@@ -398,11 +413,11 @@ export function AnalyticsPage() {
           }}
         >
           <div className="field">
-            <label htmlFor="category-new">New category</label>
+            <label htmlFor="category-new">{t('New category')}</label>
             <input id="category-new" name="name" maxLength={50} required />
           </div>
           <button className="button primary" disabled={mutation.isPending}>
-            Add category
+            {t('Add category')}
           </button>
         </form>
         {categories.error && (
@@ -419,7 +434,7 @@ export function AnalyticsPage() {
             }}
           >
             <div className="field">
-              <label htmlFor={`category-${row.id}`}>Category name</label>
+              <label htmlFor={`category-${row.id}`}>{t('Category name')}</label>
               <input
                 id={`category-${row.id}`}
                 name="name"
@@ -429,18 +444,19 @@ export function AnalyticsPage() {
               />
             </div>
             <button className="button secondary" disabled={mutation.isPending}>
-              Rename
+              {t('Rename')}
             </button>
             <button
               type="button"
               className="text-button"
               disabled={mutation.isPending}
               onClick={() =>
-                window.confirm(`Delete ${row.name}? Its transfers become Uncategorized.`) &&
-                mutation.mutate({ kind: 'delete', id: row.id })
+                window.confirm(
+                  t('Delete {name}? Its transfers become Uncategorized.', { name: row.name }),
+                ) && mutation.mutate({ kind: 'delete', id: row.id })
               }
             >
-              Delete {row.name}
+              {t('Delete {name}', { name: row.name })}
             </button>
           </form>
         ))}
