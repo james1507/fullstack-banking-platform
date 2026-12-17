@@ -164,6 +164,10 @@ Background jobs has a development-only panel that makes the worker fail every no
 
 All twelve images in `docs/screenshots` were regenerated from one `CAPTURE_DEMO=1 CAPTURE_V2=1 make test-e2e` run; they had dated from 12 November. The two dropdown images, previously taken by hand, are now captured by the dropdown E2E. Full-page captures first grow the viewport to the page height, because a `fullPage` shot draws the fixed sidebar only once and leaves it cut off; dropdown captures disable animations so the chevron is not caught mid-turn. Reviewing the new images found two overlaps, both fixed: on screens up to 720 px the breadcrumb ran into the demo badge (the breadcrumb is now hidden there, since the tab strip already marks the section), and on the sign-in page the language toggle touched the demo badge (the badge now leaves room). Local checks: 111 frontend unit, 13 E2E.
 
+## Least-privilege database role (17 December 2026)
+
+Migration 015 creates the `moneta_app` role: SELECT/INSERT/UPDATE/DELETE on every table (and, through default privileges, on tables later migrations add), sequence use, read-only `alembic_version`, and no ownership. `app.roles` runs after migrations with `MIGRATION_DATABASE_URL` (the owner) and creates or updates the login named in `DATABASE_URL` as a member; it does nothing when both URLs name the same user, as in CI. The API and worker now connect as `banking_app`; migrations, `make test-backend` and the restore check use the owner. `tests/test_app_role.py` shows the role can read and write rows but cannot disable or drop triggers, truncate the audit log, change the schema version or create tables, and that the login is created once and kept in sync.
+
 ## Next action
 
-Every row in the feature matrix is EXISTS. Further work would be optional P2 items or release hardening.
+Every row in the feature matrix is EXISTS. Remaining hardening: shared (not per-process) sign-in limits, a runtime-only backend image and threat-driven load testing.

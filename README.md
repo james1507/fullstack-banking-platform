@@ -370,7 +370,7 @@ Refresh tokens default to seven days per issued token. Rotation issues a new tok
 
 CLI clients must include an allowed `Origin` for cookie-authentication endpoints. Account/transfer requests require bearer tokens. Missing or invisible objects return `404` where appropriate, and counterparty profiles/emails are not returned with receipts.
 
-Public credentials and `.env.example` values are local demonstration settings. Public hosting would require TLS, managed secrets, Secure cookies, restricted origins, separate database roles and deployment-wide rate limiting. The full [security model](docs/security.md) records assumptions, tests and remaining limits.
+Public credentials and `.env.example` values are local demonstration settings. Public hosting would require TLS, managed secrets, Secure cookies, restricted origins, deployment-wide rate limiting and unique database passwords (the API already connects with a least-privilege role). The full [security model](docs/security.md) records assumptions, tests and remaining limits.
 
 ## API reference and replay exercise
 
@@ -602,6 +602,7 @@ Start from [.env.example](.env.example). These variables are passed by Compose:
 |---|---|
 | `POSTGRES_USER` | `banking` — local database role |
 | `POSTGRES_PASSWORD` | `local-demo-database-only` — public local example value |
+| `APP_DB_USER` / `APP_DB_PASSWORD` | `banking_app` / `local-demo-app-only` — the API and worker's login, a member of `moneta_app` (read/write rows only); created or updated at backend start. `POSTGRES_USER` owns the schema and is used only by migrations |
 | `POSTGRES_DB` | `banking` — interactive demo database |
 | `JWT_SECRET` | Local example signing secret; API requires at least 32 characters |
 | `COOKIE_SECURE` | `false` for local HTTP; use Secure cookies with an HTTPS deployment |
@@ -747,7 +748,7 @@ No intentionally broken code is imported into the running app. The pure migratio
 | In-memory transfer recovery draft | Preserves safe retries within the current page. Cross-reload recovery needs a deliberate persistence/reconciliation design. |
 | Per-tab refresh coordination | Prevents refresh storms within a tab. Cross-tab coordination remains a future improvement. |
 | Access-token expiry after logout | Refresh family is revoked immediately; bearer access can remain valid for up to its 15-minute default lifetime. |
-| Process-local sign-in limit and shared local DB role | Appropriate for a reproducible demo. Public deployment needs shared limits, trusted proxy configuration and least-privilege roles. |
+| Process-local sign-in limit | Appropriate for a reproducible demo. Public deployment needs shared limits and trusted proxy configuration. The API and worker already use a least-privilege database role; migrations use the owner. |
 | Backend image includes test tooling | Reviewers can run checks without host Python. A deployment image should contain runtime dependencies only. |
 | Chromium automation and native ARM64 local execution | These environments were exercised. Other browsers, remote Linux CI and public hosting require their own validation. |
 

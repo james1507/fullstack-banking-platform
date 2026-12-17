@@ -1,6 +1,7 @@
 from alembic import context
+from sqlalchemy import create_engine
 
-from app.db import engine
+from app.config import settings
 
 
 def run(connection):
@@ -12,5 +13,7 @@ def run(connection):
 if connection := context.config.attributes.get("connection"):
     run(connection)
 else:
+    # Migrations need the schema owner; the app's own role cannot create or alter objects.
+    engine = create_engine(settings().migration_database_url or settings().database_url)
     with engine.connect() as connection:
         run(connection)

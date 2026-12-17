@@ -29,6 +29,6 @@ Refresh operations serialize by a transaction-scoped advisory lock on family ID 
 
 Single API process for the demo. Rate limits are in memory, reset on restart, and do not coordinate across workers. Use a shared gateway limit before scaling. Cross-tab refresh coordination is not implemented; simultaneous restores in different tabs can trigger conservative family revocation and require sign-in again.
 
-Local HTTP uses `COOKIE_SECURE=false` and loopback-only published ports. Public hosting requires TLS, unique managed secrets, Secure cookies, narrowly configured origins, separate least-privilege DB roles, dependency maintenance, security monitoring and operational recovery procedures. The Compose DB user owns the schema for reproducible local migrations.
+Local HTTP uses `COOKIE_SECURE=false` and loopback-only published ports. Public hosting requires TLS, unique managed secrets, Secure cookies, narrowly configured origins, dependency maintenance, security monitoring and operational recovery procedures. The Compose DB user owns the schema for reproducible local migrations.
 
 `/docs` and `/openapi.json` are intentionally enabled locally. Set `DOCS_ENABLED=false` for restricted deployments. No actual banking integrations, PII collection, onboarding, registration, password-reset, MFA, compliance claims or production guarantees.

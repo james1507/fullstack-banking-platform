@@ -7,7 +7,8 @@ services:
       - "127.0.0.1:5434:5432"
   backend:
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-banking}:${POSTGRES_PASSWORD:-local-demo-database-only}@db:5432/banking_e2e_test
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-banking_app}:${APP_DB_PASSWORD:-local-demo-app-only}@db:5432/banking_e2e_test
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-banking}:${POSTGRES_PASSWORD:-local-demo-database-only}@db:5432/banking_e2e_test
       ALLOWED_ORIGINS: http://localhost:5174
       # The suite signs in once per scenario; keep the real limit everywhere else.
       LOGIN_ATTEMPTS_PER_MINUTE: "100"
@@ -15,7 +16,7 @@ services:
       - "127.0.0.1:8001:8000"
   worker:
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-banking}:${POSTGRES_PASSWORD:-local-demo-database-only}@db:5432/banking_e2e_test
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-banking_app}:${APP_DB_PASSWORD:-local-demo-app-only}@db:5432/banking_e2e_test
   frontend:
     ports: !override
       - "127.0.0.1:5174:80"

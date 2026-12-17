@@ -17,7 +17,9 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-banking}:${POSTGRES_PASSWORD:-local-demo-database-only}@db:5432/${POSTGRES_DB:-banking}
+      # Least-privilege login (member of moneta_app), created by app.roles at backend start.
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-banking_app}:${APP_DB_PASSWORD:-local-demo-app-only}@db:5432/${POSTGRES_DB:-banking}
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-banking}:${POSTGRES_PASSWORD:-local-demo-database-only}@db:5432/${POSTGRES_DB:-banking}
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env first}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # Local only: lets operators simulate a notification outage (refused with COOKIE_SECURE=true).
@@ -39,7 +41,7 @@ services:
     build: ./backend
     command: ["python", "-m", "app.worker"]
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-banking}:${POSTGRES_PASSWORD:-local-demo-database-only}@db:5432/${POSTGRES_DB:-banking}
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER:-banking_app}:${APP_DB_PASSWORD:-local-demo-app-only}@db:5432/${POSTGRES_DB:-banking}
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env first}
     depends_on:
       backend:
