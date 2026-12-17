@@ -28,6 +28,7 @@ from app.models import (
     Notification,
     OutboxEvent,
     ScheduleOccurrence,
+    SimulatedIncident,
     SupportTicket,
     TransferSchedule,
     User,
@@ -276,14 +277,14 @@ def deliver_event(row_id, token, now):
         clear_lease(row)
 
 
-def fail_claim(model, row_id, token, now):
+def fail_claim(model, row_id, token, now, code="TEMPORARY_DATABASE_ERROR"):
     # No exception text: SQL/parameters may contain sensitive application data.
     with SessionLocal.begin() as db:
         row = db.scalar(select(model).where(model.id == row_id).with_for_update())
         if row is None or row.state != "CLAIMED" or row.lease_token != token:
             return
         clear_lease(row)
-        row.last_error_code = "TEMPORARY_DATABASE_ERROR"
+        row.last_error_code = code
         row.state = "FAILED_RETRYABLE" if model is ScheduleOccurrence else "RETRYABLE"
         row.available_at = now + timedelta(
             seconds=min(300, 2**row.attempt_count) + random.uniform(0, 1)
@@ -294,6 +295,16 @@ def fail_claim(model, row_id, token, now):
     logger.warning(json.dumps({"job_id": str(row_id), "state": "RETRYABLE"}))
 
 
+def delivery_incident(row_id, now):
+    with SessionLocal() as db:
+        incident = db.get(SimulatedIncident, "NOTIFICATION_DELIVERY")
+        if incident is None or incident.active_until <= now:
+            return False
+        # The claim after the last retry must reach deliver_event, which dead-letters it.
+        code = db.scalar(select(OutboxEvent.last_error_code).where(OutboxEvent.id == row_id))
+        return code != "RETRY_EXHAUSTED"
+
+
 def tick(now=None):
     now = now or datetime.now(UTC)
     worked = False
@@ -302,6 +313,10 @@ def tick(now=None):
         if lease is None:
             continue
         worked = True
+        if model is OutboxEvent and delivery_incident(lease[0], now):
+            # Same retry, backoff and dead-letter path as a real outage; no message is written.
+            fail_claim(model, *lease, now, "SIMULATED_INCIDENT")
+            continue
         try:
             handler(*lease, now)
             logger.info(

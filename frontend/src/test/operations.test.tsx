@@ -8,7 +8,7 @@ import { opsApi, type QueueView } from '../lib/api';
 
 vi.mock('../lib/api', async (original) => ({
   ...(await original<typeof import('../lib/api')>()),
-  opsApi: { queues: vi.fn(), requeue: vi.fn() },
+  opsApi: { queues: vi.fn(), requeue: vi.fn(), setIncident: vi.fn() },
 }));
 const EVENT = '00000000-0000-4000-8000-0000000000e1';
 const at = '2026-12-08T02:00:00+00:00';
@@ -29,6 +29,7 @@ const view: QueueView = {
       created_at: at,
     },
   ],
+  incident: null,
   failed_occurrences: [
     {
       id: '00000000-0000-4000-8000-0000000000c1',
@@ -61,6 +62,22 @@ it('warns when no worker is live and lists failures without a re-run action', as
   expect(screen.getByText('Stale')).toBeInTheDocument();
   expect(screen.getByText('INSUFFICIENT_FUNDS')).toBeInTheDocument();
   expect(screen.getAllByRole('button', { name: 'Requeue' })).toHaveLength(1);
+  expect(screen.queryByText('Simulated incident')).not.toBeInTheDocument();
+});
+it('starts and ends a simulated incident only where the server allows it', async () => {
+  const user = userEvent.setup();
+  vi.mocked(opsApi.setIncident).mockResolvedValue({ active_until: at });
+  vi.mocked(opsApi.queues).mockResolvedValueOnce({ ...view, incident: { active_until: null } });
+  wrap();
+  expect(await screen.findByText('No incident is running.')).toHaveAttribute('role', 'status');
+  vi.mocked(opsApi.queues).mockResolvedValue({ ...view, incident: { active_until: at } });
+  await user.click(
+    screen.getByRole('button', { name: 'Fail notification delivery for 5 minutes' }),
+  );
+  await waitFor(() => expect(vi.mocked(opsApi.setIncident).mock.calls[0]?.[0]).toBe(5));
+  expect(await screen.findByText(/failing on purpose until/)).toHaveClass('budget-over');
+  await user.click(screen.getByRole('button', { name: 'End incident' }));
+  await waitFor(() => expect(vi.mocked(opsApi.setIncident).mock.lastCall?.[0]).toBeNull());
 });
 it('requeues a dead letter with the chosen audited reason', async () => {
   const user = userEvent.setup();

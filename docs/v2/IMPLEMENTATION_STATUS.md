@@ -156,6 +156,10 @@ The web app's error alert already passed messages through the dictionary; this a
 
 First-visit JavaScript had grown to 173.6 of the 175 kB gzip budget because `lib/vi.ts` was imported by the translator and shipped to every visitor. It is now a separate 18 kB chunk, fetched only when Vietnamese is chosen: `setLocale` loads it before switching (nothing half-translated; the last of overlapping calls wins), and `main.tsx` waits for it before the first render when the stored choice is Vietnamese, so a returning reader never sees an English flash. First visit is back to 155.8 kB. Checked in the browser: an English reload requests no dictionary chunk; switching to Vietnamese requests it once. Local checks: 111 frontend unit, 13 E2E.
 
+## Simulated incident for development (17 December 2026)
+
+Background jobs has a development-only panel that makes the worker fail every notification delivery for 5 minutes (API: 1–10). The worker checks a `simulated_incidents` row (migration 014) before each outbox delivery and, while it is active, fails the claim through the same retry/backoff/dead-letter path as a real outage with code `SIMULATED_INCIDENT`; the final claim still reaches delivery so it dead-letters. It never touches schedule occurrences, so no money moves. Guard rails: `INCIDENT_SIMULATION` defaults to false and is only set by the local compose file; the API refuses to start with it and `COOKIE_SECURE=true`; when off, the routes return 404 and the panel is hidden; operator-only; start and stop audited; the incident ends by itself. Checked live: two account-status notices dead-lettered within about a minute, then were requeued and delivered after **End incident**. Local checks: 183 backend, 111 frontend unit, 13 E2E.
+
 ## Next action
 
-Remaining: the interactive incident UI for development (operations row in the feature matrix), which needs a fault-injection design that stays off in production. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Every planned feature is built. The one PARTIAL row left is Local CI / screenshots: the screenshots in `docs/screenshots` date from 12 November 2026, before the Vietnamese interface and the contrast colour changes, so they need retaking. After that: optional P2 items or release hardening.

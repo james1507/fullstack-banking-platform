@@ -617,6 +617,8 @@ const queueSchema = z.object({
       created_at: timestamp,
     }),
   ),
+  // null where the deployment does not allow incident simulation.
+  incident: z.object({ active_until: timestamp.nullable() }).nullable(),
   failed_occurrences: z.array(
     z.object({
       id: uuid,
@@ -660,4 +662,12 @@ export const opsApi = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
+  setIncident: (minutes: number | null) =>
+    request(
+      '/ops/incidents/notification-delivery',
+      z.object({ active_until: timestamp.nullable() }),
+      minutes === null
+        ? { method: 'DELETE' }
+        : { method: 'PUT', body: JSON.stringify({ minutes }) },
+    ),
 };

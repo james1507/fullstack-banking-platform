@@ -429,6 +429,11 @@ class SessionOutput(BaseModel):
     current: bool
 
 
+class IncidentInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    minutes: int = Field(ge=1, le=10)
+
+
 class RequeueInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: Literal["DEPENDENCY_RECOVERED", "TEST_INCIDENT"]
