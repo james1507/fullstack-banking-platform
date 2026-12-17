@@ -13,7 +13,7 @@ export function LanguageToggle() {
       className="lang-toggle"
       aria-label={next === 'vi' ? t('Switch to Vietnamese') : t('Switch to English')}
       onClick={() => {
-        setLocale(next);
+        void setLocale(next);
         // A failed save keeps the local choice; the next profile load reapplies the stored one.
         if (user)
           void settingsApi
