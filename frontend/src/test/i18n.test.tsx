@@ -5,7 +5,8 @@ import { getLocale, setLocale, t } from '../lib/i18n';
 import { VI } from '../lib/vi';
 import { formatVND } from '../lib/format';
 import { LanguageToggle } from '../components/LanguageToggle';
-import { settingsApi } from '../lib/api';
+import { APIError, settingsApi } from '../lib/api';
+import { ErrorAlert } from '../components/ui';
 
 const auth = vi.hoisted(() => ({ user: null as null | { locale: string }, updateUser: vi.fn() }));
 vi.mock('../auth', () => ({ useAuth: () => auth }));
@@ -78,4 +79,24 @@ it('every literal passed to t() has a Vietnamese entry', async () => {
     }
   }
   expect([...missing]).toEqual([]);
+});
+
+it('shows API error messages in the chosen language, with unknown ones left as sent', () => {
+  setLocale('vi');
+  const { rerender } = render(
+    <ErrorAlert
+      error={
+        new APIError(
+          'INSUFFICIENT_FUNDS',
+          'The source account has insufficient funds.',
+          422,
+          'req-1',
+        )
+      }
+    />,
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('Tài khoản nguồn không đủ số dư.');
+  expect(screen.getByRole('alert')).toHaveTextContent('Mã yêu cầu: req-1');
+  rerender(<ErrorAlert error={new APIError('NEW_CODE', 'A message the dictionary lacks.', 400)} />);
+  expect(screen.getByRole('alert')).toHaveTextContent('A message the dictionary lacks.');
 });

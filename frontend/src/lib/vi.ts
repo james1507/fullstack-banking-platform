@@ -743,4 +743,108 @@ export const VI: Record<string, string> = {
   transfers: 'giao dịch',
   'Checked {date}.': 'Kiểm tra lúc {date}.',
   '{count} (expected 2)': '{count} (cần đúng 2)',
+  // API error messages (shown through ErrorAlert, matched on the server's English text)
+  'Cancel active or paused schedules first.': 'Hãy huỷ các lịch đang chạy hoặc tạm dừng trước.',
+  'Closed accounts cannot be changed.': 'Không thể thay đổi tài khoản đã đóng.',
+  'Closed accounts cannot be reopened.': 'Tài khoản đã đóng không thể mở lại.',
+  'Schedule requires eligible accounts.': 'Lịch cần các tài khoản hợp lệ.',
+  'The source must be active and the recipient must not be closed.':
+    'Tài khoản nguồn phải đang hoạt động và tài khoản nhận không được ở trạng thái đã đóng.',
+  'Move the remaining balance before closing this account.':
+    'Hãy chuyển hết số dư còn lại trước khi đóng tài khoản này.',
+  'Account not found.': 'Không tìm thấy tài khoản.',
+  'Recipient account not found.': 'Không tìm thấy tài khoản nhận.',
+  'Source account not found.': 'Không tìm thấy tài khoản nguồn.',
+  'This V1 summary exceeds the safe integer transport limit.':
+    'Bản tóm tắt V1 này vượt quá giới hạn số nguyên an toàn khi truyền.',
+  'This month has more than 5,000 transfers; choose a single account.':
+    'Tháng này có hơn 5.000 giao dịch; hãy chọn một tài khoản.',
+  'Recipient balance limit would be exceeded.': 'Số dư của tài khoản nhận sẽ vượt giới hạn.',
+  'An active saved recipient already uses this account.':
+    'Đã có một người nhận đang lưu dùng tài khoản này.',
+  'Saved recipient not found.': 'Không tìm thấy người nhận đã lưu.',
+  'Category not found.': 'Không tìm thấy danh mục.',
+  'You already have a category with this name.': 'Bạn đã có một danh mục cùng tên.',
+  'Account currencies must match.': 'Các tài khoản phải cùng loại tiền.',
+  'Only dead-lettered events can be requeued.':
+    'Chỉ các sự kiện gửi thất bại hẳn mới đưa lại được vào hàng đợi.',
+  'Outbox event not found.': 'Không tìm thấy sự kiện trong outbox.',
+  'Choose a smaller period; statements are limited to 5,000 rows.':
+    'Hãy chọn kỳ ngắn hơn; sao kê giới hạn 5.000 dòng.',
+  'Only active customers can create schedules.': 'Chỉ khách hàng đang hoạt động mới tạo được lịch.',
+  'Only active customers can initiate transfers.':
+    'Chỉ khách hàng đang hoạt động mới chuyển tiền được.',
+  'This action is not available for your role.': 'Thao tác này không dành cho vai trò của bạn.',
+  'This account already has a goal; one per account keeps totals honest.':
+    'Tài khoản này đã có mục tiêu; mỗi tài khoản một mục tiêu để số liệu không bị cộng trùng.',
+  'You can keep up to 20 goals.': 'Bạn chỉ có thể có tối đa 20 mục tiêu.',
+  'Goal not found.': 'Không tìm thấy mục tiêu.',
+  'This key was used with a different request.': 'Mã này đã được dùng cho một yêu cầu khác.',
+  'The source account has insufficient funds.': 'Tài khoản nguồn không đủ số dư.',
+  'Maximum amount must be at least the minimum.':
+    'Số tiền tối đa phải lớn hơn hoặc bằng số tiền tối thiểu.',
+  'Current password is incorrect.': 'Mật khẩu hiện tại không đúng.',
+  'Email or password is incorrect.': 'Email hoặc mật khẩu không đúng.',
+  'Audit cursor does not identify an event.': 'Con trỏ kiểm toán không trỏ tới sự kiện nào.',
+  'Invalid notification cursor.': 'Con trỏ thông báo không hợp lệ.',
+  'Occurrence cursor does not belong to this schedule.': 'Con trỏ lần chạy không thuộc lịch này.',
+  'Restart this search; its cursor is invalid or belongs to different filters.':
+    'Hãy tìm lại từ đầu; con trỏ không hợp lệ hoặc thuộc bộ lọc khác.',
+  'Schedule cursor does not identify a schedule.': 'Con trỏ lịch không trỏ tới lịch nào.',
+  'Use 8–100 letters, numbers, underscores or hyphens.':
+    'Dùng 8–100 ký tự gồm chữ, số, gạch dưới hoặc gạch ngang.',
+  'Choose a supported local calendar time.': 'Hãy chọn một thời điểm địa phương hợp lệ.',
+  'This local time does not exist in that timezone.':
+    'Giờ địa phương này không tồn tại ở múi giờ đó.',
+  'Enter an account name.': 'Hãy nhập tên tài khoản.',
+  'Choose an inclusive date range of at most 366 days.':
+    'Hãy chọn khoảng ngày tối đa 366 ngày (gồm cả hai đầu).',
+  'Choose dates within the supported calendar.': 'Hãy chọn ngày trong phạm vi lịch được hỗ trợ.',
+  'Provide both start and end dates.': 'Hãy nhập cả ngày bắt đầu và ngày kết thúc.',
+  'Maximum runs must exceed completed runs.': 'Số lần chạy tối đa phải lớn hơn số lần đã chạy.',
+  'One-time schedules must have exactly one run.': 'Lịch một lần phải có đúng một lần chạy.',
+  'First run must be within the next 366 days.': 'Lần chạy đầu phải trong vòng 366 ngày tới.',
+  'Only active schedules can be paused.': 'Chỉ lịch đang chạy mới tạm dừng được.',
+  'Only paused schedules can resume.': 'Chỉ lịch đang tạm dừng mới tiếp tục được.',
+  'Use a valid IANA timezone.': 'Hãy dùng múi giờ IANA hợp lệ.',
+  'Notification not found.': 'Không tìm thấy thông báo.',
+  'Database is not ready.': 'Cơ sở dữ liệu chưa sẵn sàng.',
+  'Request origin is not allowed.': 'Nguồn gửi yêu cầu không được phép.',
+  'Choose a password different from the current one.': 'Hãy chọn mật khẩu khác mật khẩu hiện tại.',
+  'Too many password attempts. Try again in a minute.':
+    'Nhập mật khẩu sai quá nhiều lần. Hãy thử lại sau một phút.',
+  'Too many recipient lookups. Try again in a minute.':
+    'Tra cứu người nhận quá nhiều lần. Hãy thử lại sau một phút.',
+  'Too many sign-in attempts. Try again in a minute.':
+    'Đăng nhập quá nhiều lần. Hãy thử lại sau một phút.',
+  'This fictional recipient is unavailable.': 'Người nhận giả lập này hiện không khả dụng.',
+  'Session reuse detected. Sign in again.': 'Phát hiện phiên bị dùng lại. Hãy đăng nhập lại.',
+  'Request is processing. Retry with the same key.':
+    'Yêu cầu đang được xử lý. Hãy thử lại với cùng mã.',
+  'Choose a different destination account.': 'Hãy chọn tài khoản nhận khác.',
+  'A run is claimed. Pause and try again later.':
+    'Một lần chạy đang được xử lý. Hãy tạm dừng và thử lại sau.',
+  'Schedule not found.': 'Không tìm thấy lịch.',
+  'Schedule start is too far in the past.': 'Thời điểm bắt đầu của lịch đã quá xa trong quá khứ.',
+  'This schedule is already terminal.': 'Lịch này đã kết thúc.',
+  'Session not found or already signed out.': 'Không tìm thấy phiên hoặc phiên đã đăng xuất.',
+  'Schedule changed. Refresh before editing.': 'Lịch đã thay đổi. Hãy tải lại trước khi sửa.',
+  'A template with this name already exists.': 'Đã có mẫu cùng tên.',
+  'You can keep up to 50 templates.': 'Bạn chỉ có thể có tối đa 50 mẫu.',
+  'Template not found.': 'Không tìm thấy mẫu.',
+  'This request is closed. Open a new one instead.': 'Yêu cầu này đã đóng. Hãy tạo yêu cầu mới.',
+  'Support request not found.': 'Không tìm thấy yêu cầu hỗ trợ.',
+  'You can have up to 5 open requests. Close one first.':
+    'Bạn chỉ có thể mở tối đa 5 yêu cầu. Hãy đóng bớt một yêu cầu trước.',
+  'The daily transfer limit has been reached.': 'Đã chạm hạn mức chuyển tiền trong ngày.',
+  'Amount is outside per-transfer limits.': 'Số tiền nằm ngoài hạn mức mỗi giao dịch.',
+  'Amount is outside the configured per-transfer limits.':
+    'Số tiền nằm ngoài hạn mức mỗi giao dịch đã đặt.',
+  'Transfer not found.': 'Không tìm thấy giao dịch.',
+  'No completed outcome is visible yet. Retry the original request safely.':
+    'Chưa thấy kết quả hoàn tất. Hãy thử lại yêu cầu ban đầu một cách an toàn.',
+  'Refresh session expired.': 'Phiên làm mới đã hết hạn.',
+  'Refresh session is invalid.': 'Phiên làm mới không hợp lệ.',
+  'Sign in to continue.': 'Hãy đăng nhập để tiếp tục.',
+  'Check the highlighted fields.': 'Hãy kiểm tra các trường được đánh dấu.',
 };
