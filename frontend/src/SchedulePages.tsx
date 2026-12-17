@@ -14,6 +14,7 @@ import { formatDate, formatVND } from './lib/format';
 import { PageHeading } from './pages';
 import { Select } from './components/Select';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
+import { t } from './lib/i18n';
 
 const PAGE = 50;
 
@@ -64,12 +65,14 @@ export function SchedulesPage() {
   return (
     <>
       <PageHeading
-        eyebrow="PLANS WITH A CLEAR NEXT STEP"
-        title="Scheduled transfers."
-        description="One-time, weekly or monthly internal transfers. Funds move only when a due run succeeds. Newest first, 50 per page."
+        eyebrow={t('PLANS WITH A CLEAR NEXT STEP')}
+        title={t('Scheduled transfers.')}
+        description={t(
+          'One-time, weekly or monthly internal transfers. Funds move only when a due run succeeds. Newest first, 50 per page.',
+        )}
         action={
           <Link className="button primary" to="/scheduled-transfers/new">
-            Create schedule
+            {t('Create schedule')}
           </Link>
         }
       />
@@ -78,8 +81,8 @@ export function SchedulesPage() {
       ) : query.error ? (
         <ErrorAlert error={query.error} retry={() => void query.refetch()} />
       ) : !query.data.length ? (
-        <EmptyState title="No scheduled transfers">
-          Plan a future transfer without reserving or moving any funds today.
+        <EmptyState title={t('No scheduled transfers')}>
+          {t('Plan a future transfer without reserving or moving any funds today.')}
         </EmptyState>
       ) : (
         <div className="recipient-grid">
@@ -89,17 +92,20 @@ export function SchedulesPage() {
                 {row.status} · {row.recurrence}
               </span>
               <h2>{formatVND(row.amount_vnd)}</h2>
-              <p>{row.memo || 'Internal transfer plan'}</p>
+              <p>{row.memo || t('Internal transfer plan')}</p>
               <p className="muted">
-                {row.next_run_at ? `Next: ${formatDate(row.next_run_at)}` : 'No future run'}
+                {row.next_run_at ? `Next: ${formatDate(row.next_run_at)}` : t('No future run')}
                 <br />
-                Schedule timezone: {row.timezone}
+                {t('Schedule timezone: {zone}', { zone: row.timezone })}
               </p>
               <p>
-                {row.runs_completed} / {row.max_runs} runs completed
+                {t('{done} / {total} runs completed', {
+                  done: row.runs_completed,
+                  total: row.max_runs,
+                })}
               </p>
               <Link className="button secondary" to={`/scheduled-transfers/${row.id}`}>
-                View schedule
+                {t('View schedule')}
               </Link>
             </article>
           ))}
@@ -110,8 +116,8 @@ export function SchedulesPage() {
         setCursors={setCursors}
         lastId={query.data?.at(-1)?.id}
         full={(query.data?.length ?? 0) >= PAGE}
-        newer="Newer schedules"
-        older="Older schedules"
+        newer={t('Newer schedules')}
+        older={t('Older schedules')}
       />
     </>
   );
@@ -156,7 +162,7 @@ function ScheduleForm({
           const amount = Number(raw);
           if (!/^\d+$/.test(raw) || !Number.isSafeInteger(amount) || amount <= 0 || !selected) {
             setValidation(
-              new Error('Choose an active source and enter a positive whole VND amount.'),
+              new Error(t('Choose an active source and enter a positive whole VND amount.')),
             );
             return;
           }
@@ -174,7 +180,7 @@ function ScheduleForm({
         }}
       >
         <div className="field">
-          <label htmlFor="schedule-source">Schedule source account</label>
+          <label htmlFor="schedule-source">{t('Schedule source account')}</label>
           <Select
             id="schedule-source"
             value={selected}
@@ -182,12 +188,15 @@ function ScheduleForm({
             options={eligible.map((row) => ({
               value: row.id,
               label: row.name,
-              description: `${row.account_number} · ${formatVND(row.balance_vnd)} available now`,
+              description: t('{number} · {amount} available now', {
+                number: row.account_number,
+                amount: formatVND(row.balance_vnd),
+              }),
             }))}
           />
         </div>
         <div className="field">
-          <label htmlFor="schedule-destination">Destination account ID</label>
+          <label htmlFor="schedule-destination">{t('Destination account ID')}</label>
           <input
             id="schedule-destination"
             name="destination"
@@ -197,7 +206,7 @@ function ScheduleForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="schedule-amount">Scheduled amount (VND)</label>
+          <label htmlFor="schedule-amount">{t('Scheduled amount (VND)')}</label>
           <input
             id="schedule-amount"
             name="amount"
@@ -207,7 +216,7 @@ function ScheduleForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="schedule-memo">Schedule memo</label>
+          <label htmlFor="schedule-memo">{t('Schedule memo')}</label>
           <input
             id="schedule-memo"
             name="memo"
@@ -216,28 +225,28 @@ function ScheduleForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="schedule-frequency">Frequency</label>
+          <label htmlFor="schedule-frequency">{t('Frequency')}</label>
           <Select
             id="schedule-frequency"
             value={recurrence}
             onChange={(value) => setRecurrence(value as typeof recurrence)}
             options={[
-              { value: 'ONCE', label: 'One time', description: 'One future attempt.' },
+              { value: 'ONCE', label: t('One time'), description: t('One future attempt.') },
               {
                 value: 'WEEKLY',
-                label: 'Every week',
-                description: 'Same local weekday and clock time.',
+                label: t('Every week'),
+                description: t('Same local weekday and clock time.'),
               },
               {
                 value: 'MONTHLY',
-                label: 'Every month',
-                description: 'Same local day; shorter months use their final day.',
+                label: t('Every month'),
+                description: t('Same local day; shorter months use their final day.'),
               },
             ]}
           />
         </div>
         <div className="field">
-          <label htmlFor="schedule-starts">First run (local time)</label>
+          <label htmlFor="schedule-starts">{t('First run (local time)')}</label>
           <input
             id="schedule-starts"
             name="starts"
@@ -249,7 +258,7 @@ function ScheduleForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="schedule-zone">IANA timezone</label>
+          <label htmlFor="schedule-zone">{t('IANA timezone')}</label>
           <input
             id="schedule-zone"
             name="timezone"
@@ -259,13 +268,13 @@ function ScheduleForm({
           />
         </div>
         <p id="schedule-time-help" className="muted">
-          First run must be within 366 days. DST gaps are rejected when creating, skipped on
-          recurrence; repeated clocks use the first occurrence. Missed runs after downtime are
-          coalesced into one due attempt.
+          {t(
+            'First run must be within 366 days. DST gaps are rejected when creating, skipped on recurrence; repeated clocks use the first occurrence. Missed runs after downtime are coalesced into one due attempt.',
+          )}
         </p>
         {recurrence !== 'ONCE' && (
           <div className="field">
-            <label htmlFor="schedule-runs">Maximum total runs</label>
+            <label htmlFor="schedule-runs">{t('Maximum total runs')}</label>
             <input
               id="schedule-runs"
               name="runs"
@@ -279,23 +288,27 @@ function ScheduleForm({
         )}
         {validation && <ErrorAlert error={validation} />}
         <button className="button primary" disabled={!selected}>
-          Review schedule
+          {t('Review schedule')}
         </button>
       </form>
       {draft && (
-        <section aria-label="Review schedule">
+        <section aria-label={t('Review schedule')}>
           <span className="eyebrow">
             {draft.recurrence} · UP TO {draft.max_runs} RUNS
           </span>
           <h2>{formatVND(draft.amount_vnd)}</h2>
           <p>
-            First run: {draft.starts_local.replace('T', ' ')} ({draft.timezone})
+            {t('First run: {time} ({zone})', {
+              time: draft.starts_local.replace('T', ' '),
+              zone: draft.timezone,
+            })}
           </p>
           <p className="break-id">Destination: {draft.destination_account_id}</p>
-          <p>{draft.memo || 'No memo'}</p>
+          <p>{draft.memo || t('No memo')}</p>
           <p className="muted">
-            No funds move or are reserved now. Each run rechecks ownership, account status,
-            available funds and current limits. Business rejections are final for that occurrence.
+            {t(
+              'No funds move or are reserved now. Each run rechecks ownership, account status, available funds and current limits. Business rejections are final for that occurrence.',
+            )}
           </p>
           {mutation.error && <ErrorAlert error={mutation.error} />}
           <div className="action-row">
@@ -310,7 +323,7 @@ function ScheduleForm({
                 mutation.reset();
               }}
             >
-              Back to edit
+              {t('Back to edit')}
             </button>
             <button
               className="button primary"
@@ -318,10 +331,10 @@ function ScheduleForm({
               onClick={() => mutation.mutate(draft)}
             >
               {mutation.isPending
-                ? 'Saving…'
+                ? t('Saving…')
                 : mutation.error instanceof APIError && mutation.error.uncertain
-                  ? 'Retry original schedule'
-                  : 'Confirm schedule'}
+                  ? t('Retry original schedule')
+                  : t('Confirm schedule')}
             </button>
           </div>
         </section>
@@ -336,9 +349,9 @@ export function NewSchedulePage() {
   return (
     <>
       <PageHeading
-        eyebrow="LET YOUR PLANS KEEP THEIR TIME"
-        title="Create a schedule."
-        description="Plan fictional internal transfers. No balance guarantee or reservation."
+        eyebrow={t('LET YOUR PLANS KEEP THEIR TIME')}
+        title={t('Create a schedule.')}
+        description={t('Plan fictional internal transfers. No balance guarantee or reservation.')}
       />
       <ScheduleForm
         onSaved={(row) => {
@@ -383,23 +396,25 @@ export function ScheduleDetailPage() {
     <>
       <PageHeading
         eyebrow={`${row.status} · ${row.recurrence}`}
-        title="Schedule details."
-        description="Occurrences newest first, 50 per page. Times below display in your browser timezone; plan follows its named IANA timezone."
+        title={t('Schedule details.')}
+        description={t(
+          'Occurrences newest first, 50 per page. Times below display in your browser timezone; plan follows its named IANA timezone.',
+        )}
         action={
           <Link className="button secondary" to="/scheduled-transfers">
-            All schedules
+            {t('All schedules')}
           </Link>
         }
       />
       <section className="panel settings-panel">
         <h2>{formatVND(row.amount_vnd)}</h2>
-        <p>{row.memo || 'Internal transfer plan'}</p>
+        <p>{row.memo || t('Internal transfer plan')}</p>
         <p>
-          {row.next_run_at ? `Next: ${formatDate(row.next_run_at)}` : 'No future run'} ·{' '}
+          {row.next_run_at ? `Next: ${formatDate(row.next_run_at)}` : t('No future run')} ·{' '}
           {row.timezone}
         </p>
         <p>
-          {row.runs_completed} / {row.max_runs} completed runs
+          {t('{done} / {total} runs completed', { done: row.runs_completed, total: row.max_runs })}
         </p>
         <code className="break-id">{row.id}</code>
         {action.error && <ErrorAlert error={action.error} />}
@@ -411,10 +426,10 @@ export function ScheduleDetailPage() {
                 disabled={action.isPending}
                 onClick={() => action.mutate(row.status === 'ACTIVE' ? 'pause' : 'resume')}
               >
-                {row.status === 'ACTIVE' ? 'Pause schedule' : 'Resume schedule'}
+                {row.status === 'ACTIVE' ? t('Pause schedule') : t('Resume schedule')}
               </button>
               <button className="button secondary" onClick={() => setEditing((value) => !value)}>
-                {editing ? 'Close editor' : 'Edit future runs'}
+                {editing ? t('Close editor') : t('Edit future runs')}
               </button>
             </div>
             <label className="check-label">
@@ -423,14 +438,14 @@ export function ScheduleDetailPage() {
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />{' '}
-              I confirm cancellation of future runs.
+              {t('I confirm cancellation of future runs.')}
             </label>
             <button
               className="button secondary"
               disabled={!confirmed || action.isPending}
               onClick={() => action.mutate('cancel')}
             >
-              Cancel schedule
+              {t('Cancel schedule')}
             </button>
           </>
         )}
@@ -446,15 +461,15 @@ export function ScheduleDetailPage() {
         />
       )}
       <section className="panel settings-panel">
-        <h2>Execution history</h2>
+        <h2>{t('Execution history')}</h2>
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Due time</th>
-                <th>Outcome</th>
-                <th>Attempts</th>
-                <th>Details</th>
+                <th>{t('Due time')}</th>
+                <th>{t('Outcome')}</th>
+                <th>{t('Attempts')}</th>
+                <th>{t('Details')}</th>
               </tr>
             </thead>
             <tbody>
@@ -466,10 +481,10 @@ export function ScheduleDetailPage() {
                   <td>
                     {item.transfer_id ? (
                       <Link className="text-link" to={`/transfers/${item.transfer_id}`}>
-                        View receipt
+                        {t('View receipt')}
                       </Link>
                     ) : (
-                      item.last_error_code || 'Awaiting execution'
+                      item.last_error_code || t('Awaiting execution')
                     )}
                   </td>
                 </tr>
@@ -482,8 +497,8 @@ export function ScheduleDetailPage() {
           setCursors={setCursors}
           lastId={query.data.occurrences.at(-1)?.id}
           full={query.data.occurrences.length >= PAGE}
-          newer="Newer runs"
-          older="Older runs"
+          newer={t('Newer runs')}
+          older={t('Older runs')}
         />
       </section>
     </>
