@@ -5,6 +5,7 @@ import { formatDate, formatVND } from './lib/format';
 import { PageHeading } from './pages';
 import { ErrorAlert, LoadingSkeleton, EmptyState } from './components/ui';
 import { Select } from './components/Select';
+import { t } from './lib/i18n';
 
 export function OperationsPage() {
   const [reason, setReason] = useState('CUSTOMER_REQUEST');
@@ -17,9 +18,11 @@ export function OperationsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="OPERATIONS · SIMULATION"
-        title="Account controls."
-        description="Freeze outgoing transfers with an audited reason. Ledger entries and balances cannot be edited here."
+        eyebrow={t('OPERATIONS · SIMULATION')}
+        title={t('Account controls.')}
+        description={t(
+          'Freeze outgoing transfers with an audited reason. Ledger entries and balances cannot be edited here.',
+        )}
       />
       <section className="panel settings-panel">
         <form
@@ -29,37 +32,38 @@ export function OperationsPage() {
           }}
         >
           <div className="field">
-            <label htmlFor="controlled-account">Fictional account ID</label>
+            <label htmlFor="controlled-account">{t('Fictional account ID')}</label>
             <input id="controlled-account" name="account" required pattern="[0-9a-fA-F-]{36}" />
           </div>
           <div className="field">
-            <label htmlFor="control-action">Action</label>
+            <label htmlFor="control-action">{t('Action')}</label>
             <Select
               id="control-action"
               value={frozen}
               onChange={setFrozen}
               options={[
-                { value: 'freeze', label: 'Freeze outgoing transfers' },
-                { value: 'unfreeze', label: 'Unfreeze account' },
+                { value: 'freeze', label: t('Freeze outgoing transfers') },
+                { value: 'unfreeze', label: t('Unfreeze account') },
               ]}
             />
           </div>
           <div className="field">
-            <label htmlFor="control-reason">Reason</label>
+            <label htmlFor="control-reason">{t('Reason')}</label>
             <Select
               id="control-reason"
               value={reason}
               onChange={setReason}
               options={[
-                { value: 'CUSTOMER_REQUEST', label: 'Customer request' },
-                { value: 'RISK_REVIEW', label: 'Risk review' },
-                { value: 'TEST_INCIDENT', label: 'Controlled test incident' },
+                { value: 'CUSTOMER_REQUEST', label: t('Customer request') },
+                { value: 'RISK_REVIEW', label: t('Risk review') },
+                { value: 'TEST_INCIDENT', label: t('Controlled test incident') },
               ]}
             />
           </div>
           <p className="muted">
-            Incoming transfers to frozen accounts remain allowed. Closed accounts cannot be
-            reopened.
+            {t(
+              'Incoming transfers to frozen accounts remain allowed. Closed accounts cannot be reopened.',
+            )}
           </p>
           {mutation.error && <ErrorAlert error={mutation.error} />}
           {mutation.data && (
@@ -68,7 +72,7 @@ export function OperationsPage() {
             </p>
           )}
           <button className="button primary" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Applying…' : 'Confirm account action'}
+            {mutation.isPending ? t('Applying…') : t('Confirm account action')}
           </button>
         </form>
       </section>
@@ -91,16 +95,18 @@ export function AuditPage() {
   return (
     <>
       <PageHeading
-        eyebrow="READ-ONLY · AUDIT TRAIL"
-        title="Actions, accounted for."
-        description="Every durable event, newest first, 50 per page. UTC timestamps are displayed in your browser timezone; request IDs link actions to API logs."
+        eyebrow={t('READ-ONLY · AUDIT TRAIL')}
+        title={t('Actions, accounted for.')}
+        description={t(
+          'Every durable event, newest first, 50 per page. UTC timestamps are displayed in your browser timezone; request IDs link actions to API logs.',
+        )}
         action={
           <button
             className="button secondary"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
           >
-            Refresh events
+            {t('Refresh events')}
           </button>
         }
       />
@@ -112,12 +118,12 @@ export function AuditPage() {
             const action = String(data.get('action')).trim().toUpperCase();
             const target = String(data.get('target')).trim();
             if (action && !/^[A-Z_]{1,50}$/.test(action))
-              return setFormError('Action uses letters and underscores, e.g. ACCOUNT_FROZEN.');
+              return setFormError(t('Action uses letters and underscores, e.g. ACCOUNT_FROZEN.'));
             if (
               target &&
               !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target)
             )
-              return setFormError('Target ID must be a full UUID.');
+              return setFormError(t('Target ID must be a full UUID.'));
             setFormError('');
             setCursors([]);
             setFilters({ action, target_id: target });
@@ -125,17 +131,21 @@ export function AuditPage() {
         >
           <div className="filter-grid">
             <div className="field">
-              <label htmlFor="audit-action">Action</label>
+              <label htmlFor="audit-action">{t('Action')}</label>
               <input id="audit-action" name="action" placeholder="TRANSFER_POSTED" maxLength={50} />
             </div>
             <div className="field">
-              <label htmlFor="audit-target">Target ID</label>
-              <input id="audit-target" name="target" placeholder="Account, transfer or user UUID" />
+              <label htmlFor="audit-target">{t('Target ID')}</label>
+              <input
+                id="audit-target"
+                name="target"
+                placeholder={t('Account, transfer or user UUID')}
+              />
             </div>
           </div>
           {formError && <ErrorAlert error={new Error(formError)} />}
           <div className="action-row">
-            <button className="button primary">Apply filters</button>
+            <button className="button primary">{t('Apply filters')}</button>
             <button
               type="reset"
               className="button secondary"
@@ -145,7 +155,7 @@ export function AuditPage() {
                 setFilters({ action: '', target_id: '' });
               }}
             >
-              Clear
+              {t('Clear')}
             </button>
           </div>
         </form>
@@ -158,21 +168,23 @@ export function AuditPage() {
         ) : !query.data.length ? (
           <EmptyState
             title={
-              filters.action || filters.target_id ? 'No matching events' : 'No audit events yet'
+              filters.action || filters.target_id
+                ? t('No matching events')
+                : t('No audit events yet')
             }
           >
-            Account actions and committed transfers appear here.
+            {t('Account actions and committed transfers appear here.')}
           </EmptyState>
         ) : (
           <div className="table-scroll">
-            <table aria-label="Audit events">
+            <table aria-label={t('Audit events')}>
               <thead>
                 <tr>
-                  <th>Action / date</th>
-                  <th>Target</th>
-                  <th>Details</th>
-                  <th>Outcome</th>
-                  <th>Correlation</th>
+                  <th>{t('Action / date')}</th>
+                  <th>{t('Target')}</th>
+                  <th>{t('Details')}</th>
+                  <th>{t('Outcome')}</th>
+                  <th>{t('Correlation')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -209,7 +221,7 @@ export function AuditPage() {
             disabled={!cursors.length}
             onClick={() => setCursors((list) => list.slice(0, -1))}
           >
-            Newer events
+            {t('Newer events')}
           </button>
           <button
             className="button secondary"
@@ -217,7 +229,7 @@ export function AuditPage() {
             disabled={(query.data?.length ?? 0) < AUDIT_PAGE}
             onClick={() => setCursors((list) => [...list, query.data!.at(-1)!.id])}
           >
-            Older events
+            {t('Older events')}
           </button>
         </div>
       </section>
@@ -245,7 +257,7 @@ function StateCounts({ title, counts }: { title: string; counts: Record<string, 
           ))}
         </dl>
       ) : (
-        <p className="muted">No rows yet.</p>
+        <p className="muted">{t('No rows yet.')}</p>
       )}
     </div>
   );
@@ -268,9 +280,11 @@ export function QueuesPage() {
   return (
     <>
       <PageHeading
-        eyebrow="OPERATIONS · BACKGROUND WORK"
-        title="Background jobs."
-        description="Worker liveness, queue depth and failed jobs. Refreshes every 10 seconds. Failed scheduled payments are shown but never re-run from here."
+        eyebrow={t('OPERATIONS · BACKGROUND WORK')}
+        title={t('Background jobs.')}
+        description={t(
+          'Worker liveness, queue depth and failed jobs. Refreshes every 10 seconds. Failed scheduled payments are shown but never re-run from here.',
+        )}
       />
       {query.isPending ? (
         <LoadingSkeleton />
@@ -280,21 +294,23 @@ export function QueuesPage() {
         data && (
           <>
             <section className="panel settings-panel">
-              <h2>Workers</h2>
+              <h2>{t('Workers')}</h2>
               <p role="status" className={healthy ? 'muted' : 'budget-over'}>
                 {healthy
-                  ? 'At least one worker reported in the last 30 seconds.'
-                  : 'No live worker: scheduled payments and notifications are not being processed.'}
+                  ? t('At least one worker reported in the last 30 seconds.')
+                  : t(
+                      'No live worker: scheduled payments and notifications are not being processed.',
+                    )}
               </p>
               {data.workers.length > 0 && (
                 <div className="table-scroll">
-                  <table aria-label="Workers">
+                  <table aria-label={t('Workers')}>
                     <thead>
                       <tr>
-                        <th>Worker</th>
-                        <th>Status</th>
-                        <th>Last seen</th>
-                        <th className="text-right">Jobs handled</th>
+                        <th>{t('Worker')}</th>
+                        <th>{t('Status')}</th>
+                        <th>{t('Last seen')}</th>
+                        <th className="text-right">{t('Jobs handled')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -304,7 +320,7 @@ export function QueuesPage() {
                             <code>{row.worker_id}</code>
                           </td>
                           <td className={row.stale ? 'budget-over' : ''}>
-                            {row.stale ? 'Stale' : 'Live'}
+                            {row.stale ? t('Stale') : t('Live')}
                           </td>
                           <td className="muted whitespace-nowrap">
                             {formatDate(row.last_seen_at)}
@@ -318,41 +334,47 @@ export function QueuesPage() {
               )}
             </section>
             <section className="panel settings-panel">
-              <h2>Queue depth</h2>
-              <StateCounts title="Notification outbox" counts={data.outbox} />
-              <StateCounts title="Scheduled occurrences" counts={data.occurrences} />
+              <h2>{t('Queue depth')}</h2>
+              <StateCounts title={t('Notification outbox')} counts={data.outbox} />
+              <StateCounts title={t('Scheduled occurrences')} counts={data.occurrences} />
               <p className="muted">
-                Oldest undelivered notification:{' '}
-                {data.oldest_pending_outbox_seconds === null
-                  ? 'none'
-                  : `${data.oldest_pending_outbox_seconds}s`}
-                .
+                {t('Oldest undelivered notification: {age}.', {
+                  age:
+                    data.oldest_pending_outbox_seconds === null
+                      ? t('none')
+                      : `${data.oldest_pending_outbox_seconds}s`,
+                })}
               </p>
             </section>
             <section className="panel settings-panel">
-              <h2>Dead-lettered notifications</h2>
+              <h2>{t('Dead-lettered notifications')}</h2>
               {requeue.error && <ErrorAlert error={requeue.error} />}
               {!data.dead_letters.length ? (
-                <EmptyState title="Nothing stuck">Every notification was delivered.</EmptyState>
+                <EmptyState title={t('Nothing stuck')}>
+                  {t('Every notification was delivered.')}
+                </EmptyState>
               ) : (
                 <>
                   <div className="field">
-                    <label htmlFor="requeue-reason">Requeue reason</label>
+                    <label htmlFor="requeue-reason">{t('Requeue reason')}</label>
                     <Select
                       id="requeue-reason"
                       value={reason}
                       onChange={setReason}
-                      options={REQUEUE_REASONS}
+                      options={REQUEUE_REASONS.map((option) => ({
+                        ...option,
+                        label: t(option.label),
+                      }))}
                     />
                   </div>
                   <div className="table-scroll">
-                    <table aria-label="Dead-lettered notifications">
+                    <table aria-label={t('Dead-lettered notifications')}>
                       <thead>
                         <tr>
-                          <th>Kind</th>
-                          <th>Created</th>
-                          <th>Attempts</th>
-                          <th>Error</th>
+                          <th>{t('Kind')}</th>
+                          <th>{t('Created')}</th>
+                          <th>{t('Attempts')}</th>
+                          <th>{t('Error')}</th>
                           <th />
                         </tr>
                       </thead>
@@ -373,7 +395,7 @@ export function QueuesPage() {
                                 disabled={requeue.isPending}
                                 onClick={() => requeue.mutate(row.id)}
                               >
-                                Requeue
+                                {t('Requeue')}
                               </button>
                             </td>
                           </tr>
@@ -385,18 +407,20 @@ export function QueuesPage() {
               )}
             </section>
             <section className="panel settings-panel">
-              <h2>Failed scheduled payments</h2>
+              <h2>{t('Failed scheduled payments')}</h2>
               {!data.failed_occurrences.length ? (
-                <EmptyState title="No permanent failures">Nothing needs attention.</EmptyState>
+                <EmptyState title={t('No permanent failures')}>
+                  {t('Nothing needs attention.')}
+                </EmptyState>
               ) : (
                 <div className="table-scroll">
-                  <table aria-label="Failed scheduled payments">
+                  <table aria-label={t('Failed scheduled payments')}>
                     <thead>
                       <tr>
-                        <th>Due</th>
-                        <th>Schedule</th>
-                        <th>Attempts</th>
-                        <th>Error</th>
+                        <th>{t('Due')}</th>
+                        <th>{t('Schedule')}</th>
+                        <th>{t('Attempts')}</th>
+                        <th>{t('Error')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -431,52 +455,59 @@ export function ReconciliationPage() {
   return (
     <>
       <PageHeading
-        eyebrow="OPERATIONS · LEDGER INTEGRITY"
-        title="Ledger reconciliation."
-        description="Checks every balance against its opening baseline plus posted ledger entries, and every transfer for exactly one matching debit and credit. Read-only; each run is recorded in the audit trail."
+        eyebrow={t('OPERATIONS · LEDGER INTEGRITY')}
+        title={t('Ledger reconciliation.')}
+        description={t(
+          'Checks every balance against its opening baseline plus posted ledger entries, and every transfer for exactly one matching debit and credit. Read-only; each run is recorded in the audit trail.',
+        )}
       />
       <section className="panel settings-panel">
         <button className="button primary" disabled={run.isPending} onClick={() => run.mutate()}>
-          {run.isPending ? 'Reconciling…' : data ? 'Run again' : 'Run reconciliation'}
+          {run.isPending ? t('Reconciling…') : data ? t('Run again') : t('Run reconciliation')}
         </button>
         {run.error && <ErrorAlert error={run.error} retry={() => run.mutate()} />}
       </section>
       {data && (
         <>
           <section className="panel settings-panel">
-            <h2>Result</h2>
+            <h2>{t('Result')}</h2>
             <p role="status" className={data.ok ? 'muted' : 'budget-over'}>
               {data.ok
-                ? `Ledger balanced: ${plural(data.account_count, 'account')} and ${plural(data.transfer_count, 'transfer')} match.`
-                : 'Ledger out of balance. Investigate before any further manual action.'}
+                ? t('Ledger balanced: {accounts} and {transfers} match.', {
+                    accounts: plural(data.account_count, 'account'),
+                    transfers: plural(data.transfer_count, 'transfer'),
+                  })
+                : t('Ledger out of balance. Investigate before any further manual action.')}
             </p>
             <dl className="statement-totals">
               <div>
-                <dt>Sum of balances</dt>
+                <dt>{t('Sum of balances')}</dt>
                 <dd>{formatVND(BigInt(data.total_balance_vnd))}</dd>
               </div>
               <div>
-                <dt>Sum of opening baselines</dt>
+                <dt>{t('Sum of opening baselines')}</dt>
                 <dd>{formatVND(BigInt(data.total_opening_vnd))}</dd>
               </div>
               <div>
-                <dt>Money conserved</dt>
-                <dd>{data.conserved ? 'Yes' : 'No'}</dd>
+                <dt>{t('Money conserved')}</dt>
+                <dd>{data.conserved ? t('Yes') : t('No')}</dd>
               </div>
             </dl>
-            <p className="muted">Checked {formatDate(data.checked_at)}.</p>
+            <p className="muted">{t('Checked {date}.', { date: formatDate(data.checked_at) })}</p>
           </section>
           {data.mismatch_count > 0 && (
             <section className="panel settings-panel">
-              <h2>Balance mismatches ({data.mismatch_count})</h2>
+              <h2>
+                {t('Balance mismatches')} ({data.mismatch_count})
+              </h2>
               <div className="table-scroll">
-                <table aria-label="Balance mismatches">
+                <table aria-label={t('Balance mismatches')}>
                   <thead>
                     <tr>
-                      <th>Account</th>
-                      <th className="text-right">Balance</th>
-                      <th className="text-right">Expected from ledger</th>
-                      <th className="text-right">Difference</th>
+                      <th>{t('Account')}</th>
+                      <th className="text-right">{t('Balance')}</th>
+                      <th className="text-right">{t('Expected from ledger')}</th>
+                      <th className="text-right">{t('Difference')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -497,20 +528,22 @@ export function ReconciliationPage() {
           )}
           {data.unbalanced_transfers.length > 0 && (
             <section className="panel settings-panel">
-              <h2>Unbalanced transfers</h2>
+              <h2>{t('Unbalanced transfers')}</h2>
               <div className="table-scroll">
-                <table aria-label="Unbalanced transfers">
+                <table aria-label={t('Unbalanced transfers')}>
                   <thead>
                     <tr>
-                      <th>Reference</th>
-                      <th className="text-right">Ledger entries</th>
+                      <th>{t('Reference')}</th>
+                      <th className="text-right">{t('Ledger entries')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.unbalanced_transfers.map((row) => (
                       <tr key={row.transfer_id}>
                         <td>{row.reference}</td>
-                        <td className="text-right">{row.entry_count} (expected 2)</td>
+                        <td className="text-right">
+                          {t('{count} (expected 2)', { count: row.entry_count })}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -524,4 +557,4 @@ export function ReconciliationPage() {
   );
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n: number, word: string) => `${n} ${t(n === 1 ? word : `${word}s`)}`;
