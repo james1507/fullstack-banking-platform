@@ -61,3 +61,21 @@ it('toggle works signed out without calling the API', async () => {
   expect(getLocale()).toBe('vi');
   expect(settingsApi.updateProfile).not.toHaveBeenCalled();
 });
+
+it('every literal passed to t() has a Vietnamese entry', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const root = join(process.cwd(), 'src'); // vitest runs from frontend/
+  const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
+    (file) => /\.tsx?$/.test(file) && !file.includes('test'),
+  );
+  const missing = new Set<string>();
+  for (const file of files) {
+    const source = readFileSync(join(root, file), 'utf8');
+    for (const match of source.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) {
+      const english = match[1].replace(/\\'/g, "'");
+      if (!(english in VI)) missing.add(`${file}: ${english}`);
+    }
+  }
+  expect([...missing]).toEqual([]);
+});

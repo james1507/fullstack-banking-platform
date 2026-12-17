@@ -77,14 +77,12 @@ export function Pagination({
   onChange: (page: number) => void;
 }) {
   return (
-    <nav aria-label="Pagination" className="pagination">
-      <span>
-        Page {page} of {Math.max(totalPages, 1)}
-      </span>
+    <nav aria-label={t('Pagination')} className="pagination">
+      <span>{t('Page {page} of {total}', { page, total: Math.max(totalPages, 1) })}</span>
       <div>
         <button
           className="icon-button"
-          aria-label="Previous page"
+          aria-label={t('Previous page')}
           disabled={page <= 1}
           onClick={() => onChange(page - 1)}
         >
@@ -92,7 +90,7 @@ export function Pagination({
         </button>
         <button
           className="icon-button"
-          aria-label="Next page"
+          aria-label={t('Next page')}
           disabled={page >= totalPages}
           onClick={() => onChange(page + 1)}
         >

@@ -120,6 +120,10 @@ Secondary pages (accounts detail, recipients, reporting, schedules, inbox, setti
 
 Migration 013 constrains `users.locale` to `en`/`vi`; `PATCH /auth/me` accepts `locale`. The frontend has a dependency-free translator (`lib/i18n.ts`): English text is the key into `lib/vi.ts`, so untranslated strings fall back to English; `{name}` placeholders are filled per call. Switching language remounts the routed pages so every string, money and date format follows; the choice is kept in `localStorage` before sign-in and in the profile after, and the profile wins on sign-in. Translated now: app shell and navigation, sign-in page, dashboard (KPIs, six-month chart, balance and account cards, recent activity). Tests: fallback, placeholders, Vietnamese money format, every Vietnamese string uses the same placeholders as its key, toggle saves to the profile only when signed in; backend accepts `vi`, rejects `fr` at the API and in the database. Local checks: 108 frontend unit, 13 E2E.
 
+## Vietnamese interface, part 2 (17 December 2026)
+
+Translated the send-money form (validation messages are translated where they are shown, since schemas are built at import time), transaction history and pagination, receipt, accounts list, about and 404 pages: about 110 strings. New test scans every `t('…')` literal under `src/` and fails if the Vietnamese dictionary lacks it (verified with an injected untranslated string). Local checks: 109 frontend unit, 13 E2E; send, history and receipt checked in Vietnamese in the browser.
+
 ## Next action
 
-Translate the remaining pages (transfers and history, accounts, recipients, statements, insights, schedules, templates, goals, support, inbox, settings, operations), one group per PR. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Translate the remaining pages (account detail, recipients, statements, insights, schedules, templates, goals, support, inbox, settings, operations), one group per PR. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
