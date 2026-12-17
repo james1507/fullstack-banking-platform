@@ -136,6 +136,10 @@ Translated statements, advanced search, monthly insights (budgets, categories, c
 
 Translated scheduled transfers (list, form, review, detail and run history), support (customer pages and the staff queue) and settings: about 125 strings. Labels held in module-level constants (support categories and statuses, notification kinds) stay English in the constant and are translated where they are rendered, because module code runs once, before any language switch. The support form's "About" label became "Topic" so it no longer shares a dictionary entry with the About page. Local checks: 109 frontend unit, 13 E2E; the pages checked in Vietnamese in the browser.
 
+## Vietnamese interface, part 6 (17 December 2026)
+
+Translated the operations console (account controls, background jobs, audit trail, ledger reconciliation), the 403 role screen, the session reconnect screen and the shared error alert: about 95 strings. Every page of the web app now follows the language switch. The error alert passes messages through the dictionary, so client-side messages are translated; messages written by the API stay English unless the dictionary has them. Machine codes (`DELIVERED`, `PROFILE_UPDATED`, `SUCCEEDED`) are left as codes. Local checks: 109 frontend unit, 13 E2E; the four operations pages, the 403 screen and the dashboard checked in Vietnamese in the browser (the operator's profile was switched back to English afterwards).
+
 ## Next action
 
-Translate the operations console, then render notification text in the recipient's locale. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Render notification titles and bodies in the recipient's locale (the worker reads `users.locale`), and translate the API's customer-facing error messages. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).

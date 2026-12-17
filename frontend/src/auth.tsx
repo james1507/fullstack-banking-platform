@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, restoreSession, setToken, type User } from './lib/api';
-import { setLocale } from './lib/i18n';
+import { setLocale, t } from './lib/i18n';
 import { ErrorAlert, LoadingSkeleton } from './components/ui';
 
 type AuthState = {
@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return (
       <main className="session-screen">
         <div className="panel">
-          <h1>Let’s reconnect</h1>
+          <h1>{t('Let’s reconnect')}</h1>
           <ErrorAlert error={error} retry={() => void boot()} />
         </div>
       </main>
@@ -93,11 +93,11 @@ export function RoleGuard({ roles }: { roles: User['role'][] }) {
     <Outlet />
   ) : (
     <section className="panel settings-panel">
-      <span className="eyebrow">403 · ROLE RESTRICTED</span>
-      <h1>Access restricted.</h1>
-      <p>This page is not available for your role.</p>
+      <span className="eyebrow">{t('403 · ROLE RESTRICTED')}</span>
+      <h1>{t('Access restricted.')}</h1>
+      <p>{t('This page is not available for your role.')}</p>
       <Link className="button secondary" to="/">
-        Back to workspace
+        {t('Back to workspace')}
       </Link>
     </section>
   );

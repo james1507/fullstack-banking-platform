@@ -18,18 +18,18 @@ import { formatDate, formatVND, shortId } from '../lib/format';
 
 export function ErrorAlert({ error, retry }: { error: unknown; retry?: () => void }) {
   const message =
-    error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+    error instanceof Error ? error.message : t('Something went wrong. Please try again.');
   return (
     <div role="alert" className="error-alert">
       <AlertCircle size={18} />
       <div>
-        <strong>{message}</strong>
+        <strong>{t(message)}</strong>
         {error instanceof APIError && error.requestId && (
-          <small>Request ID: {error.requestId}</small>
+          <small>{t('Request ID: {id}', { id: error.requestId })}</small>
         )}
         {retry && (
           <button className="text-button" onClick={retry}>
-            Try again
+            {t('Try again')}
           </button>
         )}
       </div>
