@@ -14,4 +14,4 @@
 - **Demo images:** backend image includes test tooling to let reviewers run checks without local Python. A production image should install runtime dependencies only and use separate migration/runtime DB credentials.
 - **Local networking:** loopback-only ports, HTTP dev cookie, explicit localhost origins. Not a public deployment configuration.
 - **Dependencies:** direct Python dependencies are pinned, frontend lock committed. Minimatch override uses the patched version required to remove a transitive development-tool advisory. Revisit override when typescript-eslint updates its dependency.
-- **Future scope:** client-address forwarding for the sign-in limit behind the proxy, TLS/secrets management, cross-tab and cross-reload retry recovery, monitoring, backups and retention policy. No real-money deployment is claimed.
+- **Future scope:** TLS/secrets management, cross-tab and cross-reload retry recovery, monitoring, backups and retention policy. No real-money deployment is claimed.

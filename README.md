@@ -607,6 +607,7 @@ Start from [.env.example](.env.example). These variables are passed by Compose:
 | `JWT_SECRET` | Local example signing secret; API requires at least 32 characters |
 | `COOKIE_SECURE` | `false` for local HTTP; use Secure cookies with an HTTPS deployment |
 | `INCIDENT_SIMULATION` | `true` in the local compose stack: operators can fail notification delivery for up to 10 minutes from Background jobs. Must be `false` for any deployment; the API refuses to start with it and `COOKIE_SECURE=true` |
+| `FORWARDED_ALLOW_IPS` | `172.16.0.0/12,192.168.0.0/16,10.0.0.0/8` — proxies whose `X-Forwarded-For` uvicorn trusts (the nginx container). Narrow it to the proxy's address in a deployment |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` — exact comma-separated origins |
 
 Keep the defaults for the first local walkthrough. Access-token TTL, refresh lifetime and docs visibility are API settings in [config.py](backend/app/config.py); changing them in containers requires adding the corresponding backend environment entries to Compose. They are not automatically forwarded merely by adding new root `.env` keys.
@@ -748,11 +749,11 @@ No intentionally broken code is imported into the running app. The pure migratio
 | In-memory transfer recovery draft | Preserves safe retries within the current page. Cross-reload recovery needs a deliberate persistence/reconciliation design. |
 | Per-tab refresh coordination | Prevents refresh storms within a tab. Cross-tab coordination remains a future improvement. |
 | Access-token expiry after logout | Refresh family is revoked immediately; bearer access can remain valid for up to its 15-minute default lifetime. |
-| Sign-in limit keyed by connecting address | Counted in PostgreSQL, so every API process shares it. Behind the bundled nginx every browser request arrives from nginx's address, so the sign-in limit is currently one bucket for all web users; forwarding and trusting the client address is not done yet. The API and worker use a least-privilege database role; migrations use the owner. |
+| Sign-in limit keyed by client address | Counted in PostgreSQL, so every API process shares it. nginx overwrites `X-Forwarded-For` with the client address and uvicorn trusts it only from private (Docker) addresses (`FORWARDED_ALLOW_IPS`), so each client gets its own bucket and cannot pick its address. A caller on the host using the loopback-only API port can still set one; deployments must expose the API only through the proxy. The API and worker use a least-privilege database role; migrations use the owner. |
 | Backend image includes test tooling | Reviewers can run checks without host Python. A deployment image should contain runtime dependencies only. |
 | Chromium automation and native ARM64 local execution | These environments were exercised. Other browsers, remote Linux CI and public hosting require their own validation. |
 
-Every row in the [feature matrix](docs/v2/FEATURE_MATRIX.md) is built, including the optional P2 features (templates, savings goals, support, Vietnamese interface). The API and worker use a least-privilege database role. Rate limits are shared across API processes. Not done: trusting the client address behind the proxy, a runtime-only image and threat-driven load testing.
+Every row in the [feature matrix](docs/v2/FEATURE_MATRIX.md) is built, including the optional P2 features (templates, savings goals, support, Vietnamese interface). The API and worker use a least-privilege database role. Rate limits are shared across API processes and keyed by the real client address behind nginx. Not done: a runtime-only image and threat-driven load testing.
 
 No real payment rails, registration, KYC, MFA, password reset, SMS/email delivery, regulatory certification or production deployment are included. The simulation is intended to make application behavior and engineering decisions reviewable.
 

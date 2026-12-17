@@ -172,6 +172,10 @@ Migration 015 creates the `moneta_app` role: SELECT/INSERT/UPDATE/DELETE on ever
 
 Sign-in (10 a minute per address), password change (5 per user) and recipient lookup (30 per user) were counted in each process's memory, so more API processes or a restart multiplied or reset them. Migration 016 adds `rate_limit_hits`; `security.take()` records a hit in its own transaction under a per-key advisory lock, deletes hits older than a minute and refuses once the limit is reached. Tests: hits written by another process count and expired ones do not; 20 concurrent attempts against a limit of 4 let exactly 4 through, and fail without the lock (checked by removing it). Found on the way: nginx does not forward the client address, so behind it all web users share one sign-in bucket.
 
+## Client address behind nginx (17 December 2026)
+
+nginx proxied `/api/` without the client address, so the backend saw nginx's address for every browser request and all web users shared one sign-in bucket. nginx now overwrites `X-Forwarded-For` (and sets `X-Forwarded-Proto`), and the backend's uvicorn trusts those headers only from private addresses (`FORWARDED_ALLOW_IPS`). Checked live: a failed sign-in from the host through nginx is counted under the host's Docker gateway address, not nginx's; a spoofed `X-Forwarded-For` sent to nginx is ignored; a second client on the Docker network gets its own bucket. Limit: the private ranges include Docker's gateway, so a caller on this machine using the loopback-only port 8000 can still choose an address. E2E: 13 passed.
+
 ## Next action
 
-Every row in the feature matrix is EXISTS. Remaining hardening: forward and trust the client address behind nginx so the sign-in limit is per user address, a runtime-only backend image and threat-driven load testing.
+Every row in the feature matrix is EXISTS. Remaining hardening: a runtime-only backend image and threat-driven load testing.

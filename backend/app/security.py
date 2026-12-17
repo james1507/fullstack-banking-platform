@@ -48,7 +48,7 @@ def take(key: str, limit: int) -> bool:
 
 
 def limit_login(request: Request):
-    # shortcut: keyed by the connecting address; behind a proxy, trust X-Forwarded-For from it first.
+    # The client's address; uvicorn sets it from X-Forwarded-For when nginx is a trusted proxy.
     ip = request.client.host if request.client else "unknown"
     if not take(f"login:{ip}", settings().login_attempts_per_minute):
         raise APIError(429, "RATE_LIMITED", "Too many sign-in attempts. Try again in a minute.")
