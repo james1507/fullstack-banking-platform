@@ -144,6 +144,10 @@ Translated the operations console (account controls, background jobs, audit trai
 
 The worker now writes each notification's title and body in the recipient's `users.locale` at delivery, through `app/i18n.py` (English template as key, falls back to English, amounts grouped as `1.150.000` in Vietnamese). One transfer between Alice (`vi`) and Bob (`en`) gives each a notice in their own language. Delivered text is not rewritten when the language changes later. Tests: `tests/test_notification_locale.py` (delivery in Vietnamese, later notices follow a switch back, placeholder parity, braces in user text, amount format). Local checks: 178 backend, 13 E2E; verified with a real 1,000 VND demo transfer.
 
+## API error messages in Vietnamese (17 December 2026)
+
+The web app's error alert already passed messages through the dictionary; this adds Vietnamese for all 81 messages the API sends, keyed by the server's English text (one code can carry several messages, so the code alone is not enough). `backend/tests/test_error_messages.py` parses every `APIError(...)` in `app/` and fails if a literal message has no entry in `frontend/src/lib/vi.ts` (verified by removing one entry); `make test-backend` mounts `frontend/src/lib` read-only for it, and CI runs from the checkout. The three f-string limit messages (goals, templates, open tickets) are checked by hand. Unknown messages still show in English. Local checks: 179 backend, 110 frontend unit, 13 E2E; an over-balance transfer review shows "Tài khoản nguồn không đủ số dư." in the browser.
+
 ## Next action
 
-Translate the API's customer-facing error messages (sent as English `message` with a stable `code`; the web app can map codes to text). Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+The Vietnamese work is complete. Remaining from earlier: colour-contrast checks need a dependency that was not approved, and the interactive incident UI was deliberately not built. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
