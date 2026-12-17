@@ -124,6 +124,10 @@ Migration 013 constrains `users.locale` to `en`/`vi`; `PATCH /auth/me` accepts `
 
 Translated the send-money form (validation messages are translated where they are shown, since schemas are built at import time), transaction history and pagination, receipt, accounts list, about and 404 pages: about 110 strings. New test scans every `t('…')` literal under `src/` and fails if the Vietnamese dictionary lacks it (verified with an injected untranslated string). Local checks: 109 frontend unit, 13 E2E; send, history and receipt checked in Vietnamese in the browser.
 
+## Vietnamese interface, part 3 (17 December 2026)
+
+Translated account opening and detail, saved recipients, transfer templates (including the receipt's "Save as template" box) and savings goals: about 95 strings. Loop variables named `t` were renamed so they no longer shadow the translator. Local checks: 109 frontend unit, 13 E2E; the four pages checked in Vietnamese in the browser.
+
 ## Next action
 
-Translate the remaining pages (account detail, recipients, statements, insights, schedules, templates, goals, support, inbox, settings, operations), one group per PR. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Translate the remaining pages (statements, insights, schedules, support, inbox, settings, operations), one group per PR. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).

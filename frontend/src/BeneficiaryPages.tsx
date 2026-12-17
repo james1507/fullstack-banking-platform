@@ -5,6 +5,7 @@ import { api } from './lib/api';
 import { formatDate } from './lib/format';
 import { PageHeading } from './pages';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
+import { t } from './lib/i18n';
 
 export function BeneficiariesPage() {
   const [search, setSearch] = useState('');
@@ -30,12 +31,14 @@ export function BeneficiariesPage() {
   return (
     <>
       <PageHeading
-        eyebrow="FAMILIAR NAMES. FEWER DETAILS TO TYPE."
-        title="Saved recipients."
-        description="Your private address book for fictional internal accounts. Saving a recipient never moves funds."
+        eyebrow={t('FAMILIAR NAMES. FEWER DETAILS TO TYPE.')}
+        title={t('Saved recipients.')}
+        description={t(
+          'Your private address book for fictional internal accounts. Saving a recipient never moves funds.',
+        )}
         action={
           <Link className="button primary" to="/beneficiaries/new">
-            Add recipient
+            {t('Add recipient')}
           </Link>
         }
       />
@@ -48,10 +51,10 @@ export function BeneficiariesPage() {
           }}
         >
           <div className="field">
-            <label htmlFor="recipient-search">Search nickname</label>
+            <label htmlFor="recipient-search">{t('Search nickname')}</label>
             <input id="recipient-search" name="search" maxLength={100} />
           </div>
-          <button className="button secondary">Search recipients</button>
+          <button className="button secondary">{t('Search recipients')}</button>
         </form>
         <label className="check-label">
           <input
@@ -59,11 +62,12 @@ export function BeneficiariesPage() {
             checked={archived}
             onChange={(event) => setArchived(event.target.checked)}
           />{' '}
-          Show archived recipients
+          {t('Show archived recipients')}
         </label>
         <small className="muted">
-          Up to 100 matching recipients, sorted by nickname. Narrow the search to find another
-          entry.
+          {t(
+            'Up to 100 matching recipients, sorted by nickname. Narrow the search to find another entry.',
+          )}
         </small>
       </section>
       {mutation.error && <ErrorAlert error={mutation.error} />}
@@ -73,8 +77,8 @@ export function BeneficiariesPage() {
         <ErrorAlert error={query.error} retry={() => void query.refetch()} />
       ) : !query.data.length ? (
         <section className="panel">
-          <EmptyState title="No saved recipients">
-            Add a fictional account, or adjust your search.
+          <EmptyState title={t('No saved recipients')}>
+            {t('Add a fictional account, or adjust your search.')}
           </EmptyState>
         </section>
       ) : (
@@ -82,14 +86,16 @@ export function BeneficiariesPage() {
           {query.data.map((row) => (
             <article className="panel settings-panel" key={row.id}>
               <div>
-                <span className="eyebrow">{row.archived_at ? 'ARCHIVED' : 'SAVED RECIPIENT'}</span>
+                <span className="eyebrow">
+                  {row.archived_at ? t('ARCHIVED') : t('SAVED RECIPIENT')}
+                </span>
                 <h2>{row.nickname}</h2>
               </div>
               <code className="break-id">{row.destination_account_id}</code>
               <small className="muted">
                 {row.last_used_at
-                  ? `Last used ${formatDate(row.last_used_at)}`
-                  : 'Not used for a transfer yet.'}
+                  ? t('Last used {date}', { date: formatDate(row.last_used_at) })
+                  : t('Not used for a transfer yet.')}
               </small>
               <form
                 onSubmit={(event) => {
@@ -102,7 +108,7 @@ export function BeneficiariesPage() {
                 }}
               >
                 <div className="field">
-                  <label htmlFor={`nickname-${row.id}`}>Nickname</label>
+                  <label htmlFor={`nickname-${row.id}`}>{t('Nickname')}</label>
                   <input
                     id={`nickname-${row.id}`}
                     name="nickname"
@@ -112,7 +118,7 @@ export function BeneficiariesPage() {
                   />
                 </div>
                 <button className="button secondary" disabled={mutation.isPending}>
-                  Save nickname
+                  {t('Save nickname')}
                 </button>
               </form>
               <div className="action-row">
@@ -121,7 +127,7 @@ export function BeneficiariesPage() {
                     className="button primary"
                     to={`/transfers/new?recipient=${row.destination_account_id}`}
                   >
-                    Send to recipient
+                    {t('Send to recipient')}
                   </Link>
                 )}
                 <button
@@ -131,7 +137,7 @@ export function BeneficiariesPage() {
                     mutation.mutate({ id: row.id, kind: row.archived_at ? 'restore' : 'archive' })
                   }
                 >
-                  {row.archived_at ? 'Restore recipient' : 'Archive recipient'}
+                  {row.archived_at ? t('Restore recipient') : t('Archive recipient')}
                 </button>
               </div>
             </article>
@@ -160,18 +166,21 @@ export function NewBeneficiaryPage() {
   return (
     <>
       <PageHeading
-        eyebrow="A LITTLE LESS TO REMEMBER"
-        title="Add a recipient."
-        description="Use a fictional account ID. Server checks its availability without revealing the account holder’s personal details."
+        eyebrow={t('A LITTLE LESS TO REMEMBER')}
+        title={t('Add a recipient.')}
+        description={t(
+          'Use a fictional account ID. Server checks its availability without revealing the account holder’s personal details.',
+        )}
       />
       <section className="panel settings-panel">
         {!editing ? (
-          <section aria-label="Review recipient">
+          <section aria-label={t('Review recipient')}>
             <h2>{draft.nickname}</h2>
             <code className="break-id">{draft.destination_account_id}</code>
             <p className="muted">
-              Confirm this destination. Only your chosen nickname is saved; no transfer will be
-              made.
+              {t(
+                'Confirm this destination. Only your chosen nickname is saved; no transfer will be made.',
+              )}
             </p>
             {mutation.error && <ErrorAlert error={mutation.error} />}
             <div className="action-row">
@@ -190,7 +199,7 @@ export function NewBeneficiaryPage() {
                 disabled={mutation.isPending}
                 onClick={() => mutation.mutate(draft)}
               >
-                {mutation.isPending ? 'Checking & saving…' : 'Confirm & save recipient'}
+                {mutation.isPending ? t('Checking & saving…') : t('Confirm & save recipient')}
               </button>
             </div>
           </section>
@@ -207,18 +216,18 @@ export function NewBeneficiaryPage() {
             }}
           >
             <div className="field">
-              <label htmlFor="new-nickname">Nickname</label>
+              <label htmlFor="new-nickname">{t('Nickname')}</label>
               <input
                 id="new-nickname"
                 name="nickname"
                 required
                 maxLength={100}
-                placeholder="Monthly savings recipient"
+                placeholder={t('Monthly savings recipient')}
                 defaultValue={draft.nickname}
               />
             </div>
             <div className="field">
-              <label htmlFor="new-destination">Fictional destination account ID</label>
+              <label htmlFor="new-destination">{t('Fictional destination account ID')}</label>
               <input
                 id="new-destination"
                 name="destination"
@@ -229,9 +238,9 @@ export function NewBeneficiaryPage() {
             </div>
             <div className="action-row">
               <Link className="button secondary" to="/beneficiaries">
-                Cancel
+                {t('Cancel')}
               </Link>
-              <button className="button primary">Review recipient</button>
+              <button className="button primary">{t('Review recipient')}</button>
             </div>
           </form>
         )}

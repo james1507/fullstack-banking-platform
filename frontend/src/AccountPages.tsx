@@ -6,6 +6,7 @@ import { formatVND } from './lib/format';
 import { PageHeading } from './pages';
 import { Select } from './components/Select';
 import { ErrorAlert, LoadingSkeleton, TransactionTable } from './components/ui';
+import { t } from './lib/i18n';
 
 export function NewAccountPage() {
   const cache = useQueryClient();
@@ -23,9 +24,11 @@ export function NewAccountPage() {
   return (
     <>
       <PageHeading
-        eyebrow="MAKE ROOM FOR YOUR PLANS"
-        title="Open a demo account."
-        description="A fresh start at zero VND. Move fictional funds from another account whenever you’re ready."
+        eyebrow={t('MAKE ROOM FOR YOUR PLANS')}
+        title={t('Open a demo account.')}
+        description={t(
+          'A fresh start at zero VND. Move fictional funds from another account whenever you’re ready.',
+        )}
       />
       <section className="panel settings-panel">
         <form
@@ -36,17 +39,17 @@ export function NewAccountPage() {
           }}
         >
           <div className="field">
-            <label htmlFor="account-name">Account nickname</label>
+            <label htmlFor="account-name">{t('Account nickname')}</label>
             <input
               id="account-name"
               name="name"
               required
               maxLength={100}
-              placeholder="Travel savings"
+              placeholder={t('Travel savings')}
             />
           </div>
           <div className="field">
-            <label htmlFor="account-type">Account type</label>
+            <label htmlFor="account-type">{t('Account type')}</label>
             <Select
               id="account-type"
               value={type}
@@ -54,27 +57,27 @@ export function NewAccountPage() {
               options={[
                 {
                   value: 'SAVINGS',
-                  label: 'Savings',
-                  description: 'A separate place for your plans. No interest is simulated.',
+                  label: t('Savings'),
+                  description: t('A separate place for your plans. No interest is simulated.'),
                 },
                 {
                   value: 'CHECKING',
-                  label: 'Checking',
-                  description: 'Everyday internal demo transfers.',
+                  label: t('Checking'),
+                  description: t('Everyday internal demo transfers.'),
                 },
               ]}
             />
           </div>
           <p className="muted">
-            Opening an account creates no money. No fees, interest or real bank connection.
+            {t('Opening an account creates no money. No fees, interest or real bank connection.')}
           </p>
           {mutation.error && <ErrorAlert error={mutation.error} />}
           <div className="action-row">
             <Link className="button secondary" to="/accounts">
-              Cancel
+              {t('Cancel')}
             </Link>
             <button className="button primary" disabled={mutation.isPending}>
-              {mutation.isPending ? 'Opening…' : 'Open zero-balance account'}
+              {mutation.isPending ? t('Opening…') : t('Open zero-balance account')}
             </button>
           </div>
         </form>
@@ -105,14 +108,14 @@ export function AccountDetailPage() {
     mutationFn: (payload: { name: string; daily_outgoing_limit_vnd: number | null }) =>
       api.updateAccount(id, payload),
     onSuccess: async () => {
-      setNotice('Account settings saved.');
+      setNotice(t('Account settings saved.'));
       await refresh();
     },
   });
   const close = useMutation({
     mutationFn: () => api.closeAccount(id),
     onSuccess: async () => {
-      setNotice('Account closed. History remains available.');
+      setNotice(t('Account closed. History remains available.'));
       setConfirmed(false);
       await refresh();
     },
@@ -124,18 +127,18 @@ export function AccountDetailPage() {
   return (
     <>
       <PageHeading
-        eyebrow={`${row.account_type} · ${row.status}`}
+        eyebrow={`${t(row.account_type)} · ${t(row.status)}`}
         title={row.name}
-        description={`${row.account_number} · Fictional VND account`}
+        description={t('{number} · Fictional VND account', { number: row.account_number })}
         action={
           <Link className="button secondary" to="/accounts">
-            All accounts
+            {t('All accounts')}
           </Link>
         }
       />
       <div className="detail-grid">
         <section className="panel settings-panel">
-          <span className="eyebrow">CURRENT BALANCE</span>
+          <span className="eyebrow">{t('CURRENT BALANCE')}</span>
           <h2 className="detail-balance">{formatVND(row.balance_vnd)}</h2>
           <code className="break-id">{row.id}</code>
           {notice && (
@@ -153,7 +156,7 @@ export function AccountDetailPage() {
               const raw = String(data.get('limit')).trim();
               const limit = raw ? Number(raw) : null;
               if (raw && (!/^\d+$/.test(raw) || !Number.isSafeInteger(limit) || limit! <= 0)) {
-                setValidation(new Error('Enter a positive whole VND limit, or leave it empty.'));
+                setValidation(new Error(t('Enter a positive whole VND limit, or leave it empty.')));
                 return;
               }
               update.mutate({
@@ -164,11 +167,11 @@ export function AccountDetailPage() {
           >
             <fieldset disabled={row.status === 'CLOSED' || update.isPending || close.isPending}>
               <div className="field">
-                <label htmlFor="rename">Account nickname</label>
+                <label htmlFor="rename">{t('Account nickname')}</label>
                 <input id="rename" name="name" defaultValue={row.name} required maxLength={100} />
               </div>
               <div className="field">
-                <label htmlFor="daily-limit">Daily outgoing limit (VND)</label>
+                <label htmlFor="daily-limit">{t('Daily outgoing limit (VND)')}</label>
                 <input
                   id="daily-limit"
                   name="limit"
@@ -177,36 +180,39 @@ export function AccountDetailPage() {
                   aria-describedby="limit-help"
                 />
                 <small id="limit-help">
-                  UTC calendar day. Includes transfers between your accounts. Leave empty for no
-                  configured daily limit.
+                  {t(
+                    'UTC calendar day. Includes transfers between your accounts. Leave empty for no configured daily limit.',
+                  )}
                 </small>
               </div>
               {(validation || update.error) && <ErrorAlert error={validation || update.error} />}
               <button className="button primary">
-                {update.isPending ? 'Saving…' : 'Save account settings'}
+                {update.isPending ? t('Saving…') : t('Save account settings')}
               </button>
             </fieldset>
           </form>
         </section>
         <section className="panel settings-panel">
-          <h2>Account controls</h2>
+          <h2>{t('Account controls')}</h2>
           <Link className="button secondary" to={`/statements?account=${row.id}`}>
-            View statements
+            {t('View statements')}
           </Link>
           <p className="muted">
-            Frozen accounts can receive funds but cannot send. Closed accounts cannot send or
-            receive and remain visible in history.
+            {t(
+              'Frozen accounts can receive funds but cannot send. Closed accounts cannot send or receive and remain visible in history.',
+            )}
           </p>
           {row.status === 'ACTIVE' && (
             <Link className="button secondary" to={`/transfers/new?source=${row.id}`}>
-              Move money
+              {t('Move money')}
             </Link>
           )}
           <div className="close-account">
-            <h3>Close this demo account</h3>
+            <h3>{t('Close this demo account')}</h3>
             <p className="muted">
-              Move all funds and cancel your linked schedules first. Closure is permanent;
-              transaction history stays intact.
+              {t(
+                'Move all funds and cancel your linked schedules first. Closure is permanent; transaction history stays intact.',
+              )}
             </p>
             <label className="check-label">
               <input
@@ -215,7 +221,7 @@ export function AccountDetailPage() {
                 disabled={row.status === 'CLOSED' || row.balance_vnd !== 0}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />{' '}
-              I confirm this account should be closed.
+              {t('I confirm this account should be closed.')}
             </label>
             {close.error && <ErrorAlert error={close.error} />}
             <button
@@ -225,16 +231,16 @@ export function AccountDetailPage() {
               }
               onClick={() => close.mutate()}
             >
-              {close.isPending ? 'Closing…' : 'Close account'}
+              {close.isPending ? t('Closing…') : t('Close account')}
             </button>
           </div>
         </section>
       </div>
       <section className="panel transactions-panel">
         <div className="section-heading">
-          <h2>Account activity</h2>
+          <h2>{t('Account activity')}</h2>
           <Link to="/transfers" className="text-link">
-            All transactions
+            {t('All transactions')}
           </Link>
         </div>
         {history.isPending ? (
