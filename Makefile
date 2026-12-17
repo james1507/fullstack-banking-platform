@@ -13,7 +13,8 @@ seed:
 
 test-backend:
 	./scripts/create-test-db.sh
-	docker compose run --rm --no-deps -v "$(CURDIR)/backend:/app" -v "$(CURDIR)/docs:/docs:ro" -v "$(CURDIR)/frontend/src/lib:/frontend-lib:ro" backend sh -c 'export DATABASE_URL="$${MIGRATION_DATABASE_URL%/*}/banking_test"; unset MIGRATION_DATABASE_URL; pytest --cov=app --cov-report=term-missing -q'
+	docker compose build backend-dev
+	docker compose run --rm --no-deps -v "$(CURDIR)/backend:/app" -v "$(CURDIR)/docs:/docs:ro" -v "$(CURDIR)/frontend/src/lib:/frontend-lib:ro" backend-dev sh -c 'export DATABASE_URL="$${MIGRATION_DATABASE_URL%/*}/banking_test"; unset MIGRATION_DATABASE_URL; pytest --cov=app --cov-report=term-missing -q'
 
 test-frontend:
 	cd frontend && npm ci && npm test
@@ -25,7 +26,8 @@ parity:
 	./scripts/check-parity.sh
 
 lint:
-	docker compose run --rm --no-deps -v "$(CURDIR)/backend:/app" backend sh -c 'ruff check --config pyproject.toml . /migration/python && ruff format --check --config pyproject.toml . /migration/python'
+	docker compose build backend-dev
+	docker compose run --rm --no-deps -v "$(CURDIR)/backend:/app" backend-dev sh -c 'ruff check --config pyproject.toml . /migration/python && ruff format --check --config pyproject.toml . /migration/python'
 	cd frontend && npm run lint && npm run typecheck
 
 ci: up

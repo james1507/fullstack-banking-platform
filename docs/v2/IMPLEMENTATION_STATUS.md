@@ -176,6 +176,10 @@ Sign-in (10 a minute per address), password change (5 per user) and recipient lo
 
 nginx proxied `/api/` without the client address, so the backend saw nginx's address for every browser request and all web users shared one sign-in bucket. nginx now overwrites `X-Forwarded-For` (and sets `X-Forwarded-Proto`), and the backend's uvicorn trusts those headers only from private addresses (`FORWARDED_ALLOW_IPS`). Checked live: a failed sign-in from the host through nginx is counted under the host's Docker gateway address, not nginx's; a spoofed `X-Forwarded-For` sent to nginx is ignored; a second client on the Docker network gets its own bucket. Limit: the private ranges include Docker's gateway, so a caller on this machine using the loopback-only port 8000 can still choose an address. E2E: 13 passed.
 
+## Runtime-only backend image (17 December 2026)
+
+The API and worker image installed the `dev` extras (pytest, ruff, coverage) and copied the test suite. `backend/Dockerfile` now has a `runtime` stage (dependencies, `app`, `alembic.ini`, migrations, no pip build leftovers) that the services run, and a `dev` stage on top of it with the test tools and tests. The compose service `backend-dev` (profile `tools`, never started by `up`) builds that stage for `make test-backend` and `make lint`. Image size 381 MB to 311 MB. Checked: pytest and ruff absent in the running API and worker; lint, 194 backend tests (97%), 36 parity cases, 13 E2E and the backup/restore check pass.
+
 ## Next action
 
-Every row in the feature matrix is EXISTS. Remaining hardening: a runtime-only backend image and threat-driven load testing.
+Every row in the feature matrix is EXISTS. Remaining hardening: threat-driven load testing.

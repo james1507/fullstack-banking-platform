@@ -556,7 +556,7 @@ Run from the repository root after `make up` and frontend dependency installatio
 
 | Command | Purpose |
 |---|---|
-| `make test-backend` | Create guarded test DB if needed; Pytest with coverage |
+| `make test-backend` | Create guarded test DB if needed; build the `backend-dev` image (runtime plus test tools); Pytest with coverage |
 | `make test-frontend` | `npm ci` and Vitest |
 | `make parity` | Compare Python/TypeScript canonical results |
 | `make lint` | Ruff lint/format, ESLint, Prettier and TypeScript |
@@ -753,7 +753,7 @@ No intentionally broken code is imported into the running app. The pure migratio
 | Backend image includes test tooling | Reviewers can run checks without host Python. A deployment image should contain runtime dependencies only. |
 | Chromium automation and native ARM64 local execution | These environments were exercised. Other browsers, remote Linux CI and public hosting require their own validation. |
 
-Every row in the [feature matrix](docs/v2/FEATURE_MATRIX.md) is built, including the optional P2 features (templates, savings goals, support, Vietnamese interface). The API and worker use a least-privilege database role. Rate limits are shared across API processes and keyed by the real client address behind nginx. Not done: a runtime-only image and threat-driven load testing.
+Every row in the [feature matrix](docs/v2/FEATURE_MATRIX.md) is built, including the optional P2 features (templates, savings goals, support, Vietnamese interface). The API and worker use a least-privilege database role. Rate limits are shared across API processes and keyed by the real client address behind nginx. The API and worker images hold only runtime dependencies, the app and its migrations; pytest, ruff and the tests live in a separate `dev` build stage used by `make test-backend` and `make lint`. Not done: threat-driven load testing.
 
 No real payment rails, registration, KYC, MFA, password reset, SMS/email delivery, regulatory certification or production deployment are included. The simulation is intended to make application behavior and engineering decisions reviewable.
 
