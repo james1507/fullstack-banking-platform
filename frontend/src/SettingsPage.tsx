@@ -5,6 +5,7 @@ import { settingsApi } from './lib/api';
 import { formatDate } from './lib/format';
 import { PageHeading } from './pages';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
+import { t } from './lib/i18n';
 
 const KINDS = [
   ['TRANSFER_POSTED', 'Transfers posted', 'Money sent or received.'],
@@ -23,7 +24,7 @@ export function SettingsPage() {
       updateUser(next);
       // History cursors and month boundaries depend on the profile timezone.
       void cache.invalidateQueries();
-      setNotice('Profile saved.');
+      setNotice(t('Profile saved.'));
     },
   });
   const password = useMutation({
@@ -31,7 +32,7 @@ export function SettingsPage() {
       settingsApi.changePassword(values.current, values.next),
     onSuccess: () => {
       void cache.invalidateQueries({ queryKey: ['sessions'] });
-      setNotice('Password changed. Other devices were signed out.');
+      setNotice(t('Password changed. Other devices were signed out.'));
     },
   });
   const revoke = useMutation({
@@ -45,9 +46,9 @@ export function SettingsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="YOUR ACCOUNT, YOUR RULES"
-        title="Settings."
-        description="Profile, sign-in security and which notifications reach your inbox."
+        eyebrow={t('YOUR ACCOUNT, YOUR RULES')}
+        title={t('Settings.')}
+        description={t('Profile, sign-in security and which notifications reach your inbox.')}
       />
       {notice && (
         <p role="status" className="panel settings-panel">
@@ -55,7 +56,7 @@ export function SettingsPage() {
         </p>
       )}
       <section className="panel settings-panel">
-        <h2>Profile</h2>
+        <h2>{t('Profile')}</h2>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -69,7 +70,7 @@ export function SettingsPage() {
         >
           <div className="filter-grid">
             <div className="field">
-              <label htmlFor="settings-name">Display name</label>
+              <label htmlFor="settings-name">{t('Display name')}</label>
               <input
                 id="settings-name"
                 name="display_name"
@@ -79,7 +80,7 @@ export function SettingsPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="settings-timezone">Timezone (IANA)</label>
+              <label htmlFor="settings-timezone">{t('Timezone (IANA)')}</label>
               <input
                 id="settings-timezone"
                 name="timezone"
@@ -90,18 +91,20 @@ export function SettingsPage() {
             </div>
           </div>
           <p className="muted">
-            Email: {user.email}. Timezone sets month and day boundaries for history, statements and
-            insights.
+            {t(
+              'Email: {email}. Timezone sets month and day boundaries for history, statements and insights.',
+              { email: user.email },
+            )}
           </p>
           {profile.error && <ErrorAlert error={profile.error} />}
           <button className="button primary" disabled={profile.isPending}>
-            Save profile
+            {t('Save profile')}
           </button>
         </form>
       </section>
 
       <section className="panel settings-panel">
-        <h2>Password</h2>
+        <h2>{t('Password')}</h2>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -111,7 +114,7 @@ export function SettingsPage() {
             const data = new FormData(form);
             const next = String(data.get('new_password'));
             if (next !== String(data.get('confirm_password'))) {
-              setPasswordError(new Error('New passwords do not match.'));
+              setPasswordError(new Error(t('New passwords do not match.')));
               return;
             }
             password.mutate(
@@ -122,7 +125,7 @@ export function SettingsPage() {
         >
           <div className="filter-grid">
             <div className="field">
-              <label htmlFor="settings-current">Current password</label>
+              <label htmlFor="settings-current">{t('Current password')}</label>
               <input
                 id="settings-current"
                 name="current_password"
@@ -132,7 +135,7 @@ export function SettingsPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="settings-new">New password</label>
+              <label htmlFor="settings-new">{t('New password')}</label>
               <input
                 id="settings-new"
                 name="new_password"
@@ -144,7 +147,7 @@ export function SettingsPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="settings-confirm">Confirm new password</label>
+              <label htmlFor="settings-confirm">{t('Confirm new password')}</label>
               <input
                 id="settings-confirm"
                 name="confirm_password"
@@ -154,34 +157,36 @@ export function SettingsPage() {
               />
             </div>
           </div>
-          <p className="muted">At least 12 characters. Every other device will be signed out.</p>
+          <p className="muted">
+            {t('At least 12 characters. Every other device will be signed out.')}
+          </p>
           {(passwordError || password.error) && (
             <ErrorAlert error={passwordError || password.error} />
           )}
           <button className="button primary" disabled={password.isPending}>
-            Change password
+            {t('Change password')}
           </button>
         </form>
       </section>
 
       <section className="panel settings-panel">
-        <h2>Signed-in devices</h2>
+        <h2>{t('Signed-in devices')}</h2>
         {revoke.error && <ErrorAlert error={revoke.error} />}
         {sessions.isPending ? (
           <LoadingSkeleton />
         ) : sessions.error ? (
           <ErrorAlert error={sessions.error} retry={() => void sessions.refetch()} />
         ) : !sessions.data.length ? (
-          <EmptyState title="No active sessions">Sign in again to continue.</EmptyState>
+          <EmptyState title={t('No active sessions')}>{t('Sign in again to continue.')}</EmptyState>
         ) : (
           <>
             <div className="table-scroll">
-              <table aria-label="Signed-in devices">
+              <table aria-label={t('Signed-in devices')}>
                 <thead>
                   <tr>
-                    <th>Device</th>
-                    <th>Signed in</th>
-                    <th>Last active</th>
+                    <th>{t('Device')}</th>
+                    <th>{t('Signed in')}</th>
+                    <th>{t('Last active')}</th>
                     <th />
                   </tr>
                 </thead>
@@ -189,15 +194,15 @@ export function SettingsPage() {
                   {sessions.data.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        {row.user_agent || 'Unknown device'}
-                        {row.current && <small className="muted block">This device</small>}
+                        {row.user_agent || t('Unknown device')}
+                        {row.current && <small className="muted block">{t('This device')}</small>}
                       </td>
                       <td className="muted whitespace-nowrap">{formatDate(row.created_at)}</td>
                       <td className="muted whitespace-nowrap">{formatDate(row.last_active_at)}</td>
                       <td className="text-right">
                         {row.current ? (
                           <button className="text-button" onClick={() => void logout()}>
-                            Sign out
+                            {t('Sign out')}
                           </button>
                         ) : (
                           <button
@@ -205,7 +210,7 @@ export function SettingsPage() {
                             disabled={revoke.isPending}
                             onClick={() => revoke.mutate(row.id)}
                           >
-                            Sign out device
+                            {t('Sign out device')}
                           </button>
                         )}
                       </td>
@@ -220,7 +225,7 @@ export function SettingsPage() {
                 disabled={revoke.isPending}
                 onClick={() => revoke.mutate(null)}
               >
-                Sign out all other devices
+                {t('Sign out all other devices')}
               </button>
             )}
           </>
@@ -229,10 +234,11 @@ export function SettingsPage() {
 
       {user.role === 'CUSTOMER' && (
         <section className="panel settings-panel">
-          <h2>Inbox notifications</h2>
+          <h2>{t('Inbox notifications')}</h2>
           <p className="muted">
-            Turned-off kinds are skipped when delivered; the event itself is still recorded. Account
-            status and security notices are always delivered.
+            {t(
+              'Turned-off kinds are skipped when delivered; the event itself is still recorded. Account status and security notices are always delivered.',
+            )}
           </p>
           {KINDS.map(([kind, label, help]) => (
             <label key={kind} className="check-label">
@@ -248,7 +254,7 @@ export function SettingsPage() {
                   profile.mutate({ muted_notification_kinds: [...next] });
                 }}
               />{' '}
-              {label} <small className="muted">· {help}</small>
+              {t(label)} <small className="muted">· {t(help)}</small>
             </label>
           ))}
         </section>

@@ -6,6 +6,7 @@ import { formatDate, shortId } from './lib/format';
 import { PageHeading } from './pages';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
 import { Select } from './components/Select';
+import { t } from './lib/i18n';
 
 const CUSTOMER = '/support/tickets' as const;
 const STAFF = '/ops/support/tickets' as const;
@@ -30,25 +31,25 @@ function TicketList({
 }) {
   return (
     <div className="table-scroll">
-      <table aria-label="Support requests">
+      <table aria-label={t('Support requests')}>
         <thead>
           <tr>
-            <th>Subject</th>
-            <th>Status</th>
-            <th>Last update</th>
+            <th>{t('Subject')}</th>
+            <th>{t('Status')}</th>
+            <th>{t('Last update')}</th>
           </tr>
         </thead>
         <tbody>
-          {tickets.map((t) => (
-            <tr key={t.id}>
+          {tickets.map((row) => (
+            <tr key={row.id}>
               <td>
-                <Link className="text-link" to={`${to}/${t.id}`}>
-                  {t.subject}
+                <Link className="text-link" to={`${to}/${row.id}`}>
+                  {row.subject}
                 </Link>
-                {t.customer_name && <small className="muted block">{t.customer_name}</small>}
+                {row.customer_name && <small className="muted block">{row.customer_name}</small>}
               </td>
-              <td>{STATUS_LABEL[t.status]}</td>
-              <td className="muted whitespace-nowrap">{formatDate(t.updated_at)}</td>
+              <td>{t(STATUS_LABEL[row.status])}</td>
+              <td className="muted whitespace-nowrap">{formatDate(row.updated_at)}</td>
             </tr>
           ))}
         </tbody>
@@ -71,17 +72,19 @@ export function SupportPage() {
   return (
     <>
       <PageHeading
-        eyebrow="WE ARE LISTENING"
-        title="Support."
-        description="Ask about a transfer or your account. Operations replies here and you get an inbox notice."
+        eyebrow={t('WE ARE LISTENING')}
+        title={t('Support.')}
+        description={t(
+          'Ask about a transfer or your account. Operations replies here and you get an inbox notice.',
+        )}
       />
       <section className="panel settings-panel">
-        <h2>New request</h2>
+        <h2>{t('New request')}</h2>
         {open.isSuccess ? (
           <p role="status">
             Request sent.{' '}
             <Link className="text-link" to={`/support/${open.data.id}`}>
-              View it
+              {t('View it')}
             </Link>
           </p>
         ) : (
@@ -99,16 +102,16 @@ export function SupportPage() {
           >
             <div className="filter-grid">
               <div className="field">
-                <label htmlFor="support-subject">Subject</label>
+                <label htmlFor="support-subject">{t('Subject')}</label>
                 <input id="support-subject" name="subject" maxLength={100} required />
               </div>
               <div className="field">
-                <label htmlFor="support-category">About</label>
+                <label htmlFor="support-category">{t('Topic')}</label>
                 <Select
                   id="support-category"
                   value={category}
                   onChange={setCategory}
-                  options={CATEGORIES}
+                  options={CATEGORIES.map((option) => ({ ...option, label: t(option.label) }))}
                 />
               </div>
             </div>
@@ -116,24 +119,26 @@ export function SupportPage() {
               <p className="muted">Attached transfer {shortId(linked)}.</p>
             )}
             <div className="field">
-              <label htmlFor="support-body">Message</label>
+              <label htmlFor="support-body">{t('Message')}</label>
               <textarea id="support-body" name="body" rows={4} maxLength={2000} required />
             </div>
             {open.error && <ErrorAlert error={open.error} />}
             <button className="button primary" disabled={open.isPending}>
-              Send request
+              {t('Send request')}
             </button>
           </form>
         )}
       </section>
       <section className="panel settings-panel">
-        <h2>Your requests</h2>
+        <h2>{t('Your requests')}</h2>
         {tickets.isPending ? (
           <LoadingSkeleton />
         ) : tickets.error ? (
           <ErrorAlert error={tickets.error} retry={() => void tickets.refetch()} />
         ) : !tickets.data.length ? (
-          <EmptyState title="No requests yet">Anything you send appears here.</EmptyState>
+          <EmptyState title={t('No requests yet')}>
+            {t('Anything you send appears here.')}
+          </EmptyState>
         ) : (
           <TicketList tickets={tickets.data} to="/support" />
         )}
@@ -152,22 +157,22 @@ export function SupportQueuePage() {
   return (
     <>
       <PageHeading
-        eyebrow="OPERATIONS · CUSTOMER SUPPORT"
-        title="Support queue."
-        description="Oldest waiting first. A reply notifies the customer in their inbox."
+        eyebrow={t('OPERATIONS · CUSTOMER SUPPORT')}
+        title={t('Support queue.')}
+        description={t('Oldest waiting first. A reply notifies the customer in their inbox.')}
       />
       <section className="panel settings-panel">
         <div className="field">
-          <label htmlFor="queue-status">Status</label>
+          <label htmlFor="queue-status">{t('Status')}</label>
           <Select
             id="queue-status"
             value={status}
             onChange={setStatus}
             options={[
-              { value: 'OPEN', label: 'Waiting for support' },
-              { value: 'ANSWERED', label: 'Answered' },
-              { value: 'CLOSED', label: 'Closed' },
-              { value: '', label: 'All' },
+              { value: 'OPEN', label: t('Waiting for support') },
+              { value: 'ANSWERED', label: t('Answered') },
+              { value: 'CLOSED', label: t('Closed') },
+              { value: '', label: t('All') },
             ]}
           />
         </div>
@@ -176,7 +181,7 @@ export function SupportQueuePage() {
         ) : tickets.error ? (
           <ErrorAlert error={tickets.error} retry={() => void tickets.refetch()} />
         ) : !tickets.data.length ? (
-          <EmptyState title="Queue is empty">Nothing waiting in this state.</EmptyState>
+          <EmptyState title={t('Queue is empty')}>{t('Nothing waiting in this state.')}</EmptyState>
         ) : (
           <TicketList tickets={tickets.data} to="/ops/support" />
         )}
@@ -203,42 +208,46 @@ export function TicketPage({ staff = false }: { staff?: boolean }) {
   const back = staff ? '/ops/support' : '/support';
   if (ticket.isPending) return <LoadingSkeleton />;
   if (ticket.error) return <ErrorAlert error={ticket.error} retry={() => void ticket.refetch()} />;
-  const t = ticket.data;
+  const request = ticket.data;
   return (
     <>
       <Link className="text-link" to={back}>
-        Back to {staff ? 'queue' : 'support'}
+        {staff ? t('Back to queue') : t('Back to support')}
       </Link>
       <PageHeading
-        eyebrow={STATUS_LABEL[t.status].toUpperCase()}
-        title={t.subject}
-        description={`Opened ${formatDate(t.created_at)} · ${CATEGORIES.find((c) => c.value === t.category)?.label}`}
+        eyebrow={t(STATUS_LABEL[request.status]).toUpperCase()}
+        title={request.subject}
+        description={t('Opened {date} · {category}', {
+          date: formatDate(request.created_at),
+          category: t(CATEGORIES.find((c) => c.value === request.category)?.label ?? ''),
+        })}
       />
       <section className="panel settings-panel">
-        {t.transfer_id && (
+        {request.transfer_id && (
           <p className="muted">
-            About transfer{' '}
+            {t('About transfer')}{' '}
             {staff ? (
-              <code>{t.transfer_id}</code>
+              <code>{request.transfer_id}</code>
             ) : (
-              <Link className="text-link" to={`/transfers/${t.transfer_id}`}>
-                {shortId(t.transfer_id)}
+              <Link className="text-link" to={`/transfers/${request.transfer_id}`}>
+                {shortId(request.transfer_id)}
               </Link>
             )}
           </p>
         )}
-        <ol className="support-thread" aria-label="Messages">
-          {t.messages.map((m) => (
+        <ol className="support-thread" aria-label={t('Messages')}>
+          {request.messages.map((m) => (
             <li key={m.id} className={m.from_staff ? 'from-staff' : 'from-customer'}>
               <span className="eyebrow">
-                {m.from_staff ? 'Support' : staff ? 'Customer' : 'You'} · {formatDate(m.created_at)}
+                {m.from_staff ? t('Support') : staff ? t('Customer') : t('You')} ·{' '}
+                {formatDate(m.created_at)}
               </span>
               <p>{m.body}</p>
             </li>
           ))}
         </ol>
-        {t.status === 'CLOSED' ? (
-          <p className="muted">This request is closed.</p>
+        {request.status === 'CLOSED' ? (
+          <p className="muted">{t('This request is closed.')}</p>
         ) : (
           <form
             onSubmit={(event) => {
@@ -249,13 +258,13 @@ export function TicketPage({ staff = false }: { staff?: boolean }) {
             }}
           >
             <div className="field">
-              <label htmlFor="support-reply">Reply</label>
+              <label htmlFor="support-reply">{t('Reply')}</label>
               <textarea id="support-reply" name="reply" rows={3} maxLength={2000} required />
             </div>
             {(reply.error || close.error) && <ErrorAlert error={reply.error || close.error} />}
             <div className="action-row">
               <button className="button primary" disabled={reply.isPending}>
-                Send reply
+                {t('Send reply')}
               </button>
               <button
                 type="button"
@@ -263,7 +272,7 @@ export function TicketPage({ staff = false }: { staff?: boolean }) {
                 disabled={close.isPending}
                 onClick={() => close.mutate(undefined, { onSuccess: () => void ticket.refetch() })}
               >
-                Close request
+                {t('Close request')}
               </button>
             </div>
           </form>

@@ -132,6 +132,10 @@ Translated account opening and detail, saved recipients, transfer templates (inc
 
 Translated statements, advanced search, monthly insights (budgets, categories, categorisation table) and the inbox page: about 105 strings. The server's "Uncategorized" row (the one with no category id) is labelled on the client. Notification titles and bodies are rendered by the worker in English; translating them needs the worker to read the recipient's locale. Local checks: 109 frontend unit, 13 E2E; the four pages checked in Vietnamese in the browser.
 
+## Vietnamese interface, part 5 (17 December 2026)
+
+Translated scheduled transfers (list, form, review, detail and run history), support (customer pages and the staff queue) and settings: about 125 strings. Labels held in module-level constants (support categories and statuses, notification kinds) stay English in the constant and are translated where they are rendered, because module code runs once, before any language switch. The support form's "About" label became "Topic" so it no longer shares a dictionary entry with the About page. Local checks: 109 frontend unit, 13 E2E; the pages checked in Vietnamese in the browser.
+
 ## Next action
 
-Translate the remaining pages (schedules, support, settings, operations), one group per PR, then render notification text in the recipient's locale. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Translate the operations console, then render notification text in the recipient's locale. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
