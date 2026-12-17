@@ -169,7 +169,7 @@ export function AppShell() {
       <div className="workspace">
         <header className="topbar">
           <div className="breadcrumb">
-            {t('Workspace')} <span>/</span> <strong>{sectionLabel}</strong>
+            {t('Workspace')} <span aria-hidden="true">/</span> <strong>{sectionLabel}</strong>
           </div>
           <div className="topbar-right">
             <span className="demo-badge">

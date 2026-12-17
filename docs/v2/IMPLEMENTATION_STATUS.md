@@ -148,6 +148,10 @@ The worker now writes each notification's title and body in the recipient's `use
 
 The web app's error alert already passed messages through the dictionary; this adds Vietnamese for all 81 messages the API sends, keyed by the server's English text (one code can carry several messages, so the code alone is not enough). `backend/tests/test_error_messages.py` parses every `APIError(...)` in `app/` and fails if a literal message has no entry in `frontend/src/lib/vi.ts` (verified by removing one entry); `make test-backend` mounts `frontend/src/lib` read-only for it, and CI runs from the checkout. The three f-string limit messages (goals, templates, open tickets) are checked by hand. Unknown messages still show in English. Local checks: 179 backend, 110 frontend unit, 13 E2E; an over-balance transfer review shows "Tài khoản nguồn không đủ số dư." in the browser.
 
+## Colour contrast (17 December 2026)
+
+`frontend/e2e/accessibility.spec.ts` now computes WCAG 2.x AA text contrast on all 24 audited pages without axe: text colour against the effective background (translucent layers blended up to the first opaque one), 4.5:1 for normal and 3:1 for large text. Hidden, visually-hidden, `aria-hidden` and disabled text is exempt; text over a gradient or image is skipped and noted as a shortcut. The first run found failures on every page; they came from twelve hard-coded colours (the shared muted text `#687961` among them), each now darkened or lightened within its hue to at least 4.6:1 on the darkest background it sits on, plus a light colour for links on the dark account card and `aria-hidden` on the breadcrumb separator. Local checks: 110 frontend unit, 13 E2E.
+
 ## Next action
 
-The Vietnamese work is complete. Remaining from earlier: colour-contrast checks need a dependency that was not approved, and the interactive incident UI was deliberately not built. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Remaining: the interactive incident UI for development (operations row in the feature matrix), which needs a fault-injection design that stays off in production. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
