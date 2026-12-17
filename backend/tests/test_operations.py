@@ -119,7 +119,11 @@ def test_failing_delivery_backs_off_then_dead_letters_without_touching_money(
 INCIDENT = PATH + "/ops/incidents/notification-delivery"
 
 
-def test_incident_simulation_is_absent_unless_enabled(client):
+def test_incident_simulation_is_absent_unless_enabled(client, monkeypatch):
+    from app.config import settings
+
+    # The local compose stack turns it on, so the test sets "off" itself.
+    monkeypatch.setattr(settings(), "incident_simulation", False)
     ops = operator(client)
     assert client.put(INCIDENT, headers=ops, json={"minutes": 5}).status_code == 404
     assert client.delete(INCIDENT, headers=ops).status_code == 404
