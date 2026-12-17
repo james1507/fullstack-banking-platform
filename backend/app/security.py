@@ -1,9 +1,6 @@
 import hashlib
 import secrets
-import threading
-import time
 import uuid
-from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -24,8 +21,6 @@ DUMMY_HASH = password_hasher.hash("unused-timing-equalizer")
 bearer = HTTPBearer(auto_error=False)
 COOKIE = "banking_refresh"
 COOKIE_PATH = "/api/v1/auth"
-_attempts: dict[str, deque] = defaultdict(deque)
-_attempt_lock = threading.Lock()
 
 
 def origin_guard(request: Request):
@@ -33,20 +28,30 @@ def origin_guard(request: Request):
         raise APIError(403, "ORIGIN_REJECTED", "Request origin is not allowed.")
 
 
+def take(key: str, limit: int) -> bool:
+    """Records one hit for `key` unless it already has `limit` in the last minute.
+
+    Counted in PostgreSQL so every API process shares one limit, and committed on its own
+    so a failed request still counts.
+    """
+    with SessionLocal.begin() as db:
+        # Serializes concurrent hits on one key, so two requests cannot both take the last slot.
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": key})
+        db.execute(text("DELETE FROM rate_limit_hits WHERE at <= now() - interval '1 minute'"))
+        used = db.scalar(
+            text("SELECT count(*) FROM rate_limit_hits WHERE key = :key"), {"key": key}
+        )
+        if used >= limit:
+            return False
+        db.execute(text("INSERT INTO rate_limit_hits (key) VALUES (:key)"), {"key": key})
+        return True
+
+
 def limit_login(request: Request):
-    # ponytail: single-process demo limit; use a shared gateway limit before scaling workers.
+    # shortcut: keyed by the connecting address; behind a proxy, trust X-Forwarded-For from it first.
     ip = request.client.host if request.client else "unknown"
-    now = time.monotonic()
-    with _attempt_lock:
-        expired = [key for key, values in _attempts.items() if not values or values[-1] <= now - 60]
-        for key in expired:
-            del _attempts[key]
-        attempts = _attempts[ip]
-        while attempts and attempts[0] <= now - 60:
-            attempts.popleft()
-        if len(attempts) >= settings().login_attempts_per_minute:
-            raise APIError(429, "RATE_LIMITED", "Too many sign-in attempts. Try again in a minute.")
-        attempts.append(now)
+    if not take(f"login:{ip}", settings().login_attempts_per_minute):
+        raise APIError(429, "RATE_LIMITED", "Too many sign-in attempts. Try again in a minute.")
 
 
 def token_hash(token: str) -> str:
@@ -115,31 +120,13 @@ def require_roles(*roles):
 
 
 def limit_password_change(user: User = Depends(current_user)):
-    # ponytail: process-local, like the login limit; share it before scaling workers.
-    now = time.monotonic()
-    with _attempt_lock:
-        attempts = _attempts[f"password:{user.id}"]
-        while attempts and attempts[0] <= now - 60:
-            attempts.popleft()
-        if len(attempts) >= 5:
-            raise APIError(
-                429, "RATE_LIMITED", "Too many password attempts. Try again in a minute."
-            )
-        attempts.append(now)
+    if not take(f"password:{user.id}", 5):
+        raise APIError(429, "RATE_LIMITED", "Too many password attempts. Try again in a minute.")
 
 
 def limit_recipient_lookup(user: User = Depends(current_user)):
-    # ponytail: process-local authenticated lookup limit; use a shared gateway before scaling.
-    now = time.monotonic()
-    with _attempt_lock:
-        attempts = _attempts[f"recipient:{user.id}"]
-        while attempts and attempts[0] <= now - 60:
-            attempts.popleft()
-        if len(attempts) >= 30:
-            raise APIError(
-                429, "RATE_LIMITED", "Too many recipient lookups. Try again in a minute."
-            )
-        attempts.append(now)
+    if not take(f"recipient:{user.id}", 30):
+        raise APIError(429, "RATE_LIMITED", "Too many recipient lookups. Try again in a minute.")
 
 
 def new_refresh(

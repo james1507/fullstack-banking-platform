@@ -14,7 +14,6 @@ if not make_url(url).database.endswith("_test"):
 
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.security import _attempts  # noqa: E402
 from app.seed import seed  # noqa: E402
 
 ORIGIN = {"Origin": "http://localhost:5173"}
@@ -30,10 +29,9 @@ def clean_db():
     with engine.begin() as db:
         db.execute(
             text(
-                "TRUNCATE users, accounts, transfers, ledger_entries, idempotency_records, refresh_sessions, worker_heartbeats CASCADE"
+                "TRUNCATE users, accounts, transfers, ledger_entries, idempotency_records, refresh_sessions, worker_heartbeats, rate_limit_hits CASCADE"
             )
         )
-    _attempts.clear()
     seed()
     yield
 
