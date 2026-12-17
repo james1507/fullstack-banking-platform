@@ -69,3 +69,48 @@ def test_heartbeat_staleness_and_metrics(client, db):
     assert 'moneta_worker_heartbeat_age_seconds{worker="worker-a:1"}' in response.text
     assert "moneta_outbox_oldest_pending_seconds 0" in response.text
     assert client.get(PATH + "/ops/metrics").status_code == 401
+
+
+def test_failing_delivery_backs_off_then_dead_letters_without_touching_money(
+    client, headers, db, monkeypatch
+):
+    from sqlalchemy.exc import OperationalError
+
+    from tests.test_platform import balances
+
+    assert send(client, headers, "m8-delivery-down").status_code == 201
+    posted = balances(db)
+    event = db.scalars(select(OutboxEvent).order_by(OutboxEvent.id)).first()
+    # Follow one event: the recipient's notice is taken out of the queue.
+    db.execute(update(OutboxEvent).where(OutboxEvent.id != event.id).values(state="SUPPRESSED"))
+    db.commit()
+    original, failures = worker.deliver_event, []
+
+    def flaky(row_id, token, now):
+        if len(failures) < worker.MAX_ATTEMPTS:
+            failures.append(now)
+            raise OperationalError("deliver", {}, Exception("notification store down"))
+        original(row_id, token, now)
+
+    monkeypatch.setattr(worker, "deliver_event", flaky)
+    now, delays = datetime.now(UTC), []
+    for _ in range(worker.MAX_ATTEMPTS + 1):
+        now += timedelta(minutes=10)
+        assert worker.tick(now)
+        db.expire_all()
+        row = db.get(OutboxEvent, event.id)
+        if row.state == "RETRYABLE":
+            delays.append((row.available_at - now).total_seconds())
+    assert len(failures) == worker.MAX_ATTEMPTS
+    # Exponential backoff with up to one second of jitter: 2, 4, 8, 16, 32 seconds.
+    assert [int(d) for d in delays] == [2, 4, 8, 16, 32]
+    assert (row.state, row.attempt_count, row.last_error_code) == (
+        "DEAD_LETTER",
+        worker.MAX_ATTEMPTS,
+        "RETRY_EXHAUSTED",
+    )
+    assert not worker.tick(now + timedelta(hours=1)), "a dead letter is never claimed again"
+    assert db.scalar(select(Notification).where(Notification.event_id == event.id)) is None
+    assert balances(db) == posted
+    queues = client.get(PATH + "/ops/queues", headers=operator(client)).json()
+    assert [r["id"] for r in queues["dead_letters"]] == [str(event.id)]

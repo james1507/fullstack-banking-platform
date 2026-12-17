@@ -104,6 +104,10 @@ Schedule list and occurrence history are keyset paged (`before`, `limit`) instea
 
 `tests/test_contract_docs.py` reads both contract files (table rows and inline `` `METHOD /path` `` mentions, with `{a,b}` alternatives) and compares paths with the FastAPI routes: anything served but undocumented, or documented but not served, fails. It compares paths only, not methods or payloads. Two rows that used relative `/close` and `/messages` were written out in full. `make test-backend` mounts `docs/` read-only; CI runs on the checkout. Verified by removing a documented route and adding a ghost one.
 
+## Incident evidence (17 December 2026)
+
+INCIDENT_RUNBOOKS grows from ten to sixteen scenarios. New test: notification delivery fails every time → five attempts with 2/4/8/16/32 s backoff → DEAD_LETTER that is never claimed again, with balances, ledger and inbox untouched. The other new rows point at existing tests (audited requeue, stale worker heartbeat, reconciliation of a direct balance edit and of a one-legged transfer, login rate limit). `test_runbook_names_real_tests` fails if any `tests/…::test_…` named in the runbook no longer exists. SLO_AND_METRICS no longer claims the metrics endpoint, heartbeat and reconciliation are missing.
+
 ## Next action
 
-M9 is complete. Remaining: the P1 interactive incident catalogue, which needs a decision on shipping a dev-only fault endpoint.
+M9 is complete. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core) and performance budgets.
