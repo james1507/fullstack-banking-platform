@@ -108,6 +108,10 @@ Schedule list and occurrence history are keyset paged (`before`, `limit`) instea
 
 INCIDENT_RUNBOOKS grows from ten to sixteen scenarios. New test: notification delivery fails every time → five attempts with 2/4/8/16/32 s backoff → DEAD_LETTER that is never claimed again, with balances, ledger and inbox untouched. The other new rows point at existing tests (audited requeue, stale worker heartbeat, reconciliation of a direct balance edit and of a one-legged transfer, login rate limit). `test_runbook_names_real_tests` fails if any `tests/…::test_…` named in the runbook no longer exists. SLO_AND_METRICS no longer claims the metrics endpoint, heartbeat and reconciliation are missing.
 
+## Bundle budget (17 December 2026)
+
+Secondary pages (accounts detail, recipients, reporting, schedules, inbox, settings, goals, support, operations) load on first visit behind a skeleton; libraries are a separate `vendor` chunk that survives app-only releases in the browser cache. First-visit JavaScript went from 171 kB to 155 kB gzip and the >500 kB chunk warning is gone. `npm run check:bundle` reads the scripts `dist/index.html` loads and fails above 175 kB gzip in total or 500 kB for any chunk; CI runs it after the build. The schedule pager hides when there is only one page. Local checks: 103 frontend unit, 13 Chromium E2E; lazy loading verified in the browser.
+
 ## Next action
 
-M9 is complete. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core) and performance budgets.
+M9 is complete. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core) and API latency budgets.

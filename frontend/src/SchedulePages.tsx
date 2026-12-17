@@ -32,6 +32,7 @@ function Pager({
   newer: string;
   older: string;
 }) {
+  if (!cursors.length && !full) return null; // a single page needs no pager
   return (
     <div className="action-row">
       <button

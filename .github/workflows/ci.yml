@@ -43,7 +43,7 @@ jobs:
       - run: ruff check --config backend/pyproject.toml backend migration/python && ruff format --check --config backend/pyproject.toml backend migration/python
       - run: pytest --cov=app --cov-report=xml --junitxml=test-results.xml -q
         working-directory: backend
-      - run: npm ci && npm run lint && npm run build && npm test
+      - run: npm ci && npm run lint && npm run build && npm run check:bundle && npm test
         working-directory: frontend
       - name: Python and TypeScript parity
         run: |
