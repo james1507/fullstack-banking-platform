@@ -1583,6 +1583,8 @@ tr:last-child td {
 }
 .login-form-side > .demo-badge {
   align-self: flex-end;
+  /* Leaves room for the language toggle pinned to the same corner. */
+  margin-right: 40px;
 }
 .login-form-wrap {
   margin: auto;
@@ -1909,10 +1911,11 @@ tr:last-child td {
   .topbar {
     height: 58px;
     padding: 0 19px;
+    justify-content: flex-end;
   }
+  /* The tab strip above already marks the current section, and there is no room for both. */
   .topbar .breadcrumb {
-    font-size: 9px;
-    gap: 9px;
+    display: none;
   }
   .topbar-right {
     gap: 9px;

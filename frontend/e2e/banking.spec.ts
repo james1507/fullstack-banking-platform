@@ -1,5 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+
+// Grows the viewport to the whole page first: a fullPage shot would draw the fixed sidebar only once.
+async function capture(page: Page, name: string) {
+  const size = page.viewportSize()!;
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: size.width, height: Math.max(height, size.height) });
+  await page.screenshot({ path: `../docs/screenshots/${name}`, animations: 'disabled' });
+  await page.setViewportSize(size);
+}
+
 const alice = '00000000-0000-4000-8000-000000000001';
 const bob = '00000000-0000-4000-8000-000000000002';
 const origin = process.env.BASE_URL || 'http://localhost:5173';
@@ -14,8 +24,7 @@ test('Alice sends money, sees receipt, balances, history and restores session', 
   page,
 }) => {
   await page.goto('/login');
-  if (process.env.CAPTURE_DEMO === '1')
-    await page.screenshot({ path: '../docs/screenshots/login.png', fullPage: true });
+  if (process.env.CAPTURE_DEMO === '1') await capture(page, 'login.png');
   const signedIn = page
     .waitForResponse(
       (response) =>
@@ -39,13 +48,11 @@ test('Alice sends money, sees receipt, balances, history and restores session', 
   await page.getByLabel('Amount', { exact: true }).fill('150000');
   await page.getByLabel('Memo').fill('Portfolio walkthrough');
   await page.getByRole('button', { name: 'Review transfer' }).click();
-  if (process.env.CAPTURE_DEMO === '1')
-    await page.screenshot({ path: '../docs/screenshots/transfer.png', fullPage: true });
+  if (process.env.CAPTURE_DEMO === '1') await capture(page, 'transfer.png');
   await page.getByRole('button', { name: 'Confirm & send' }).click();
   await expect(page.getByRole('heading', { name: 'Transfer complete.' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '150,000 ₫', exact: true })).toBeVisible();
-  if (process.env.CAPTURE_DEMO === '1')
-    await page.screenshot({ path: '../docs/screenshots/receipt.png', fullPage: true });
+  if (process.env.CAPTURE_DEMO === '1') await capture(page, 'receipt.png');
   await page.getByRole('link', { name: 'Back to overview' }).click();
   await expect(
     page
@@ -57,8 +64,7 @@ test('Alice sends money, sees receipt, balances, history and restores session', 
   ).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Looking good, Alice.' })).toBeVisible();
-  if (process.env.CAPTURE_DEMO === '1')
-    await page.screenshot({ path: '../docs/screenshots/dashboard.png', fullPage: true });
+  if (process.env.CAPTURE_DEMO === '1') await capture(page, 'dashboard.png');
   await page.getByRole('link', { name: 'Transactions', exact: true }).click();
   await expect(page.getByRole('link', { name: /Portfolio walkthrough/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
@@ -102,8 +108,7 @@ test('mobile workspace remains usable', async ({ page }) => {
   await page.goto('/login');
   await page.getByRole('button', { name: 'Sign in to your workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Looking good, Alice.' })).toBeVisible();
-  if (process.env.CAPTURE_DEMO === '1')
-    await page.screenshot({ path: '../docs/screenshots/mobile.png', fullPage: true });
+  if (process.env.CAPTURE_DEMO === '1') await capture(page, 'mobile.png');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
@@ -125,6 +130,12 @@ test('dropdowns support keyboard, dismissal, source details and mobile bounds', 
     'aria-selected',
     'true',
   );
+  if (process.env.CAPTURE_DEMO === '1')
+    await page.screenshot({
+      path: '../docs/screenshots/dropdown-filters.jpg',
+      quality: 85,
+      animations: 'disabled',
+    });
   await direction.press('End');
   await direction.press('Enter');
   await expect(direction).toHaveText('Money in');
@@ -146,12 +157,20 @@ test('dropdowns support keyboard, dismissal, source details and mobile bounds', 
   expect(menu.x + menu.width).toBeLessThanOrEqual(390);
   expect(menu.y + menu.height).toBeLessThanOrEqual(540);
   await direction.press('Escape');
+  // The README capture shows the desktop layout; the bounds check above needed the small viewport.
+  if (process.env.CAPTURE_DEMO === '1') await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('link', { name: 'Send money' }).first().click();
   const source = page.getByRole('combobox', { name: 'From account' });
   await source.click();
   await expect(page.getByRole('option', { name: /Everyday account · DEMO-100001/ })).toContainText(
     'available · VND account',
   );
+  if (process.env.CAPTURE_DEMO === '1')
+    await page.screenshot({
+      path: '../docs/screenshots/dropdown-account.jpg',
+      quality: 85,
+      animations: 'disabled',
+    });
   await source.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);
 });
@@ -230,12 +249,10 @@ test('saved recipient is verified, used in server review and safely archived', a
   await page.getByRole('button', { name: 'Confirm & send' }).click();
   await expect(page.getByRole('heading', { name: 'Transfer complete.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Print receipt' })).toBeVisible();
-  if (process.env.CAPTURE_V2 === '1')
-    await page.screenshot({ path: '../docs/screenshots/v2-receipt.png', fullPage: true });
+  if (process.env.CAPTURE_V2 === '1') await capture(page, 'v2-receipt.png');
   await page.getByRole('link', { name: 'Recipients', exact: true }).click();
   await expect(page.getByText(/^Last used /)).toBeVisible();
-  if (process.env.CAPTURE_V2 === '1')
-    await page.screenshot({ path: '../docs/screenshots/v2-beneficiaries.png', fullPage: true });
+  if (process.env.CAPTURE_V2 === '1') await capture(page, 'v2-beneficiaries.png');
   await page.getByRole('button', { name: 'Archive recipient' }).click();
   await expect(page.getByRole('heading', { name: 'No saved recipients' })).toBeVisible();
   await page.getByLabel('Show archived recipients').check();
@@ -270,7 +287,7 @@ test('customer searches posted history and downloads a reconciled CSV statement'
   expect(csv).toContain('Portfolio walkthrough');
   if (process.env.CAPTURE_V2 === '1') {
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: '../docs/screenshots/v2-statements.png', fullPage: true });
+    await capture(page, 'v2-statements.png');
   }
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -297,8 +314,7 @@ test('scheduled transfer is executed by real worker and delivered to inbox', asy
   await expect(page.getByRole('cell', { name: 'SUCCEEDED', exact: true })).toBeVisible({
     timeout: 25000,
   });
-  if (process.env.CAPTURE_V2 === '1')
-    await page.screenshot({ path: '../docs/screenshots/v2-schedule.png', fullPage: true });
+  if (process.env.CAPTURE_V2 === '1') await capture(page, 'v2-schedule.png');
   await page.getByRole('link', { name: 'View receipt', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Transfer complete.' })).toBeVisible();
   await expect(page.getByText('V2 real worker walkthrough', { exact: true })).toBeVisible();
@@ -308,8 +324,7 @@ test('scheduled transfer is executed by real worker and delivered to inbox', asy
   ).toBeVisible();
   await page.getByRole('button', { name: 'Mark all read' }).click();
   await expect(page.getByRole('status')).toContainText('0 unread');
-  if (process.env.CAPTURE_V2 === '1')
-    await page.screenshot({ path: '../docs/screenshots/v2-inbox.png', fullPage: true });
+  if (process.env.CAPTURE_V2 === '1') await capture(page, 'v2-inbox.png');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
