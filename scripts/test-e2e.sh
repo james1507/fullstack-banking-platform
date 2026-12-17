@@ -19,3 +19,5 @@ cd "$root/frontend"
 BASE_URL=http://localhost:5174 npm run test:e2e
 # Latency budget on the same disposable stack; it posts real (fictional) transfers.
 python3 "$root/scripts/measure-latency.py" http://localhost:5174
+# Abuse scenarios from the threat model; the last one exhausts the sign-in limit, so it runs last.
+python3 "$root/scripts/abuse-load.py" http://localhost:5174 100
