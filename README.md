@@ -36,7 +36,7 @@ Screenshots were captured from the running application. The mobile image include
 
 ![Source account dropdown with account number and available VND balance](docs/screenshots/dropdown-account.jpg)
 
-The shared dropdown supports arrow keys, Home/End, Enter/Space, Escape, Tab and typeahead. Menus render outside clipping containers, reposition on scroll/resize and fit the viewport. The source selector stays connected to form validation and becomes disabled during transfer review/submission. These two captures show a separate interactive demo session.
+The shared dropdown supports arrow keys, Home/End, Enter/Space, Escape, Tab and typeahead. Menus render outside clipping containers, reposition on scroll/resize and fit the viewport. The source selector stays connected to form validation and becomes disabled during transfer review/submission. These two captures come from the same E2E run as the others (`CAPTURE_DEMO=1`).
 
 </details>
 
@@ -50,7 +50,7 @@ The shared dropdown supports arrow keys, Home/End, Enter/Space, Escape, Tab and 
 |---|---|
 | [![Owner-scoped saved recipient with archive and transfer controls](docs/screenshots/v2-beneficiaries.png)](docs/screenshots/v2-beneficiaries.png) | [![Notifications delivered from committed outbox events](docs/screenshots/v2-inbox.png)](docs/screenshots/v2-inbox.png) |
 
-V2 captures come from the isolated running API, worker and PostgreSQL E2E stack. Earlier dashboard/mobile images above document the V1 baseline. [Printable V2 receipt](docs/screenshots/v2-receipt.png).
+All captures come from the isolated running API, worker and PostgreSQL E2E stack and were retaken on 17 December 2026. [Printable V2 receipt](docs/screenshots/v2-receipt.png).
 
 Review [architecture](docs/v2/ARCHITECTURE.md), [API contracts](docs/v2/API_CONTRACTS.md), [threat model](docs/v2/SECURITY_THREAT_MODEL.md), [incident reproductions](docs/v2/INCIDENT_RUNBOOKS.md), [metrics and unmeasured targets](docs/v2/SLO_AND_METRICS.md), and [upgrade/backup rehearsal](docs/v2/DEPLOYMENT_CHECKLIST.md). Decisions explain [snapshot arithmetic](docs/v2/ADR/002-statement-snapshots.md) and [fenced worker claims](docs/v2/ADR/003-scheduled-posting-and-delivery.md).
 
@@ -564,7 +564,7 @@ Run from the repository root after `make up` and frontend dependency installatio
 | `npm --prefix frontend run build` | Type checking and production web build |
 | `npm --prefix frontend run format` | Apply frontend formatting |
 | `CAPTURE_V2=1 make test-e2e` | Regenerate actual V2 recipients, receipt, statement, schedule and inbox captures |
-| `CAPTURE_DEMO=1 make test-e2e` | Regenerate dashboard, login, review, receipt and mobile screenshots from a real run |
+| `CAPTURE_DEMO=1 make test-e2e` | Regenerate dashboard, login, review, receipt, mobile and both dropdown screenshots from a real run |
 
 ### Test isolation and reports
 

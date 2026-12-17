@@ -156,6 +156,10 @@ The web app's error alert already passed messages through the dictionary; this a
 
 First-visit JavaScript had grown to 173.6 of the 175 kB gzip budget because `lib/vi.ts` was imported by the translator and shipped to every visitor. It is now a separate 18 kB chunk, fetched only when Vietnamese is chosen: `setLocale` loads it before switching (nothing half-translated; the last of overlapping calls wins), and `main.tsx` waits for it before the first render when the stored choice is Vietnamese, so a returning reader never sees an English flash. First visit is back to 155.8 kB. Checked in the browser: an English reload requests no dictionary chunk; switching to Vietnamese requests it once. Local checks: 111 frontend unit, 13 E2E.
 
+## Screenshots retaken (17 December 2026)
+
+All twelve images in `docs/screenshots` were regenerated from one `CAPTURE_DEMO=1 CAPTURE_V2=1 make test-e2e` run; they had dated from 12 November. The two dropdown images, previously taken by hand, are now captured by the dropdown E2E. Full-page captures first grow the viewport to the page height, because a `fullPage` shot draws the fixed sidebar only once and leaves it cut off; dropdown captures disable animations so the chevron is not caught mid-turn. Reviewing the new images found two overlaps, both fixed: on screens up to 720 px the breadcrumb ran into the demo badge (the breadcrumb is now hidden there, since the tab strip already marks the section), and on the sign-in page the language toggle touched the demo badge (the badge now leaves room). Local checks: 111 frontend unit, 13 E2E.
+
 ## Next action
 
 Remaining: the interactive incident UI for development (operations row in the feature matrix), which needs a fault-injection design that stays off in production. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
