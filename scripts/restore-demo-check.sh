@@ -18,7 +18,7 @@ SELECT count(*) FROM ledger_entries;
 SQL
 }
 before=$(fingerprint)
-docker compose run --rm --no-deps -v "$root/backend:/app:ro" -e RESTORE_DATABASE="$database" backend sh -c 'DATABASE_URL="${DATABASE_URL%/*}/$RESTORE_DATABASE" alembic upgrade head'
+docker compose run --rm --no-deps -v "$root/backend:/app:ro" -e RESTORE_DATABASE="$database" backend sh -c 'MIGRATION_DATABASE_URL="${MIGRATION_DATABASE_URL%/*}/$RESTORE_DATABASE" alembic upgrade head'
 after=$(fingerprint)
 if [ "$before" != "$after" ]; then
   printf 'FAIL: migration changed balances or posting counts in disposable restore.\n' >&2

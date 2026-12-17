@@ -15,7 +15,7 @@ Portfolio simulation with public synthetic accounts. No real money/PII/payment i
 | Account enumeration | Recipient preview masked, no email/profile; same unavailable error for unknown/closed saved destination | Recipient UUID lookup remains authenticated; process-local throttling needs shared gateway at scale |
 | Resource exhaustion | Search/page/export bounds; login and recipient throttles; bounded worker claims/retries | Schedule creation/inbox polling have no shared deployment-wide quota; no load-tested capacity claim |
 | Secret leakage | Safe DTOs, no submitted values in validation errors; request logs omit auth/body; sanitized DB errors and worker codes | Local DB backup is sensitive operational data even with fictional fixtures; excluded from Git |
-| History tampering | Immutable transfer/ledger/audit/opening-baseline triggers; no balance edit route | Owner-level DB credentials can bypass triggers; production privilege separation pending |
+| History tampering | Immutable transfer/ledger/audit/opening-baseline triggers; no balance edit route | The API and worker connect as a member of `moneta_app` (migration 015): rows only, no ownership, so they cannot disable or drop triggers, truncate, create objects or change the schema version (`tests/test_app_role.py`). The owner and superuser credentials, used by migrations, still can |
 
 Negative control: a temporary source copy removed the account-owner predicate. Existing isolation test returned 200 instead of expected 404 and failed as intended. Canonical source stayed unchanged; see [test report](TEST_REPORT.md). This establishes one test's sensitivity, not complete security coverage.
 

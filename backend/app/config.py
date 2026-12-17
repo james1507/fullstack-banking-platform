@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+psycopg://banking:local-demo-database-only@localhost:5433/banking"
     )
+    # Schema owner, used only by migrations and app.roles; the API and worker use database_url.
+    migration_database_url: str | None = None
     jwt_secret: str = Field(min_length=32)
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     cookie_secure: bool = False
