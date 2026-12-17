@@ -18,6 +18,7 @@ from sqlalchemy.exc import DBAPIError
 from app.accounts import audit
 from app.db import SessionLocal
 from app.errors import APIError
+from app.i18n import amount, tr
 from app.models import (
     Account,
     AuditEvent,
@@ -164,33 +165,38 @@ FREEZE_REASONS = {
 }
 
 
-def describe_audit(db, event):
+def describe_audit(db, event, locale="en"):
     meta = event.safe_metadata
     if event.action in ("ACCOUNT_FROZEN", "ACCOUNT_UNFROZEN"):
         number = db.scalar(select(Account.account_number).where(Account.id == event.target_id))
         if event.action == "ACCOUNT_UNFROZEN":
-            return "Account unfrozen", f"Outgoing transfers from {number} are available again."
-        why = FREEZE_REASONS.get(meta.get("reason"), "by operations")
-        return (
-            "Account frozen",
-            f"Outgoing transfers from {number} are paused {why}. Incoming money still arrives.",
+            return tr(locale, "Account unfrozen"), tr(
+                locale, "Outgoing transfers from {number} are available again.", number=number
+            )
+        why = tr(locale, FREEZE_REASONS.get(meta.get("reason"), "by operations"))
+        return tr(locale, "Account frozen"), tr(
+            locale,
+            "Outgoing transfers from {number} are paused {why}. Incoming money still arrives.",
+            number=number,
+            why=why,
         )
     if event.action == "SUPPORT_REPLIED":
         subject = db.scalar(
             select(SupportTicket.subject).where(SupportTicket.id == event.target_id)
         )
-        return "Support replied", f"Re: {subject}. Open Support to read the answer."[:300]
+        return tr(locale, "Support replied"), tr(
+            locale, "Re: {subject}. Open Support to read the answer.", subject=subject
+        )[:300]
     if event.action == "PASSWORD_CHANGED":
-        others = meta.get("revoked_sessions", 0)
-        return (
-            "Password changed",
-            f"Your password was changed and {others} other device(s) were signed out. "
+        return tr(locale, "Password changed"), tr(
+            locale,
+            "Your password was changed and {count} other device(s) were signed out. "
             "If this was not you, contact the bank.",
+            count=meta.get("revoked_sessions", 0),
         )
     count = meta.get("revoked_sessions", 1)  # SESSION_REVOKED signs out exactly one
-    return (
-        "Device signed out",
-        f"{count} device(s) were signed out of your account from Settings.",
+    return tr(locale, "Device signed out"), tr(
+        locale, "{count} device(s) were signed out of your account from Settings.", count=count
     )
 
 
@@ -200,6 +206,8 @@ def deliver_event(row_id, token, now):
         if row is None or row.state != "CLAIMED" or row.lease_token != token:
             return
         owner = db.get(User, row.user_id)
+        # Text is fixed at delivery in the recipient's language at that moment.
+        locale = owner.locale
         if row.last_error_code == "RETRY_EXHAUSTED":
             row.state = "DEAD_LETTER"
         elif row.kind in owner.muted_notification_kinds:
@@ -207,27 +215,32 @@ def deliver_event(row_id, token, now):
             row.state, row.last_error_code = "SUPPRESSED", None
         else:
             title, body = (
-                "Transfer posted",
-                "An internal demo transfer was committed. View its receipt for details.",
+                tr(locale, "Transfer posted"),
+                tr(
+                    locale,
+                    "An internal demo transfer was committed. View its receipt for details.",
+                ),
             )
             if row.kind == "SCHEDULE_OUTCOME":
                 occurrence = db.get(ScheduleOccurrence, row.entity_id)
-                title = (
+                title = tr(
+                    locale,
                     "Scheduled transfer succeeded"
                     if occurrence.state == "SUCCEEDED"
-                    else "Scheduled transfer failed"
+                    else "Scheduled transfer failed",
                 )
-                body = (
-                    "View schedule execution history for the committed outcome or rejection reason."
+                body = tr(
+                    locale,
+                    "View schedule execution history for the committed outcome or rejection reason.",
                 )
             if row.kind in ("ACCOUNT_STATUS", "SECURITY", "SUPPORT"):
-                title, body = describe_audit(db, db.get(AuditEvent, row.entity_id))
+                title, body = describe_audit(db, db.get(AuditEvent, row.entity_id), locale)
             if row.kind == "BUDGET_THRESHOLD":
                 alert = db.get(BudgetAlert, row.entity_id)
                 if alert is None:  # budget or category was deleted before delivery
                     title, body = (
-                        "Budget alert",
-                        "A budget you have since removed reached a threshold.",
+                        tr(locale, "Budget alert"),
+                        tr(locale, "A budget you have since removed reached a threshold."),
                     )
                 else:
                     name = db.scalar(
@@ -235,10 +248,16 @@ def deliver_event(row_id, token, now):
                         .join(Budget, Budget.category_id == Category.id)
                         .where(Budget.id == alert.budget_id)
                     )
-                    title = "Budget exceeded" if alert.threshold == 100 else "Budget 80% used"
-                    body = (
-                        f"{name} spending for {alert.month} reached {alert.spent_vnd:,} of "
-                        f"{alert.limit_vnd:,} VND."
+                    title = tr(
+                        locale, "Budget exceeded" if alert.threshold == 100 else "Budget 80% used"
+                    )
+                    body = tr(
+                        locale,
+                        "{name} spending for {month} reached {spent} of {limit} VND.",
+                        name=name,
+                        month=alert.month,
+                        spent=amount(alert.spent_vnd, locale),
+                        limit=amount(alert.limit_vnd, locale),
                     )[:300]
             db.execute(
                 insert(Notification)
