@@ -82,9 +82,11 @@ Access tokens carry `sid` (the refresh family). Every request checks that family
 
 ## Operations queues and metrics (OPERATIONS role)
 
-`GET /ops/queues`: outbox and occurrence counts by state, age of the oldest undelivered notification, workers seen in the last 24 hours (`stale` after 30 s without a heartbeat), latest 50 dead-lettered notifications and latest 50 permanently failed occurrences. No owner IDs or message bodies are returned.
+`GET /ops/queues`: outbox and occurrence counts by state, age of the oldest undelivered notification, workers seen in the last 24 hours (`stale` after 30 s without a heartbeat), latest 50 dead-lettered notifications and latest 50 permanently failed occurrences, and `incident`: `null` where simulation is off, else `{active_until}` (null when no incident runs). No owner IDs or message bodies are returned.
 
 `POST /ops/outbox/{id}/requeue` with `{reason: DEPENDENCY_RECOVERED|TEST_INCIDENT}` moves a `DEAD_LETTER` event back to `PENDING` with attempts reset; any other state returns 409. Delivery is idempotent per event, so a requeue cannot create a second inbox entry. Audited with reason and kind. Failed schedule occurrences are listed but deliberately cannot be re-run here, since that would move money.
+
+Development only (`INCIDENT_SIMULATION=true`, refused at startup together with `COOKIE_SECURE=true`; otherwise these routes return 404): `PUT /ops/incidents/notification-delivery` with `{minutes: 1–10}` makes the worker fail every notification delivery until then, through the normal retry, backoff and dead-letter path (`last_error_code` `SIMULATED_INCIDENT`); calling it again replaces the end time. `DELETE /ops/incidents/notification-delivery` ends it early. Both are operator-only and audited (`INCIDENT_STARTED` with minutes, `INCIDENT_STOPPED`). Transfers, balances and the ledger are untouched; recovery is the usual requeue.
 
 `GET /ops/metrics` returns Prometheus text (`moneta_outbox_events{state}`, `moneta_schedule_occurrences{state}`, `moneta_outbox_oldest_pending_seconds`, `moneta_worker_heartbeat_age_seconds{worker}`); it requires an operator bearer token, so a scraper needs one.
 

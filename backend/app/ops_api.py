@@ -4,11 +4,12 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import case, func, select, text
 from sqlalchemy.orm import Session
 
 from app.accounts import audit
+from app.config import settings
 from app.db import get_db
 from app.errors import APIError
 from app.models import (
@@ -16,11 +17,12 @@ from app.models import (
     LedgerEntry,
     OutboxEvent,
     ScheduleOccurrence,
+    SimulatedIncident,
     Transfer,
     User,
     WorkerHeartbeat,
 )
-from app.schemas import RequeueInput
+from app.schemas import IncidentInput, RequeueInput
 from app.security import require_roles
 
 router = APIRouter(prefix="/api/v1/ops", tags=["operations"])
@@ -28,6 +30,9 @@ DB = Annotated[Session, Depends(get_db)]
 Operator = Annotated[User, Depends(require_roles("OPERATIONS"))]
 Reviewer = Annotated[User, Depends(require_roles("OPERATIONS", "AUDITOR"))]
 STALE_AFTER = timedelta(seconds=30)
+INCIDENT = "NOTIFICATION_DELIVERY"
+# Audit rows need a target id; the incident kind has a fixed one.
+INCIDENT_ID = uuid.uuid5(uuid.NAMESPACE_URL, "moneta:simulated_incident:" + INCIDENT)
 LIST_LIMIT = 50
 
 
@@ -98,8 +103,19 @@ def queues(user: Operator, db: DB):
         .order_by(ScheduleOccurrence.due_at.desc())
         .limit(LIST_LIMIT)
     )
+    incident = db.get(SimulatedIncident, INCIDENT)
     return {
         **snapshot(db, now),
+        # None when the deployment does not allow simulation; the page hides the controls.
+        "incident": (
+            {
+                "active_until": incident.active_until
+                if incident and incident.active_until > now
+                else None
+            }
+            if settings().incident_simulation
+            else None
+        ),
         "dead_letters": [dict(row._mapping) for row in dead],
         "failed_occurrences": [dict(row._mapping) for row in failed],
     }
@@ -129,6 +145,58 @@ def requeue(event_id: uuid.UUID, payload: RequeueInput, user: Operator, db: DB, 
             kind=row.kind,
         )
     return {"id": event_id, "state": "PENDING"}
+
+
+def incident_allowed():
+    if not settings().incident_simulation:
+        # Same answer as a route that does not exist.
+        raise HTTPException(404, "Not Found")
+
+
+@router.put("/incidents/notification-delivery")
+def start_incident(payload: IncidentInput, user: Operator, db: DB, request: Request):
+    incident_allowed()
+    until = datetime.now(UTC) + timedelta(minutes=payload.minutes)
+    with db.begin():
+        incident = db.get(SimulatedIncident, INCIDENT, with_for_update=True)
+        if incident is None:
+            incident = SimulatedIncident(kind=INCIDENT, started_by=user.id)
+            db.add(incident)
+        incident.started_by, incident.started_at, incident.active_until = (
+            user.id,
+            datetime.now(UTC),
+            until,
+        )
+        audit(
+            db,
+            user.id,
+            "INCIDENT_STARTED",
+            "simulated_incident",
+            INCIDENT_ID,
+            request.state.request_id,
+            kind=INCIDENT,
+            minutes=payload.minutes,
+        )
+    return {"active_until": until}
+
+
+@router.delete("/incidents/notification-delivery")
+def stop_incident(user: Operator, db: DB, request: Request):
+    incident_allowed()
+    with db.begin():
+        incident = db.get(SimulatedIncident, INCIDENT, with_for_update=True)
+        if incident is not None:
+            db.delete(incident)
+            audit(
+                db,
+                user.id,
+                "INCIDENT_STOPPED",
+                "simulated_incident",
+                INCIDENT_ID,
+                request.state.request_id,
+                kind=INCIDENT,
+            )
+    return {"active_until": None}
 
 
 @router.get("/metrics", response_class=Response, responses={200: {"content": {"text/plain": {}}}})

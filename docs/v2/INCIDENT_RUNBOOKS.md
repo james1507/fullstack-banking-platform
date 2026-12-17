@@ -1,6 +1,8 @@
 # Tested incident reproductions
 
-These are controlled local/test scenarios, not production outages. Fault hooks exist only in test processes; there is no shipping `/dev/incidents` endpoint. Operators now have Background jobs (worker heartbeat, queue depth, dead-letter requeue), Prometheus metrics and on-demand ledger reconciliation; an interactive incident catalog that injects faults into a running stack is deliberately not shipped.
+These are controlled local/test scenarios, not production outages. Most fault hooks exist only in test processes. Operators have Background jobs (worker heartbeat, queue depth, dead-letter requeue), Prometheus metrics and on-demand ledger reconciliation.
+
+One fault can be injected into the running local stack: on Background jobs, **Fail notification delivery for 5 minutes** (development only, `INCIDENT_SIMULATION=true`). Watch the outbox count grow, each event retry with backoff (2–32 s) and land in the dead-letter list with `RETRY_EXHAUSTED` after five attempts; then **End incident** and **Requeue** each one (reason `TEST_INCIDENT`) and see it delivered. Start and stop are audited. Test: `tests/test_operations.py::test_simulated_delivery_incident_dead_letters_then_recovers`.
 
 ## Reproduction environment
 

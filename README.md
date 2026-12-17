@@ -605,6 +605,7 @@ Start from [.env.example](.env.example). These variables are passed by Compose:
 | `POSTGRES_DB` | `banking` — interactive demo database |
 | `JWT_SECRET` | Local example signing secret; API requires at least 32 characters |
 | `COOKIE_SECURE` | `false` for local HTTP; use Secure cookies with an HTTPS deployment |
+| `INCIDENT_SIMULATION` | `true` in the local compose stack: operators can fail notification delivery for up to 10 minutes from Background jobs. Must be `false` for any deployment; the API refuses to start with it and `COOKIE_SECURE=true` |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` — exact comma-separated origins |
 
 Keep the defaults for the first local walkthrough. Access-token TTL, refresh lifetime and docs visibility are API settings in [config.py](backend/app/config.py); changing them in containers requires adding the corresponding backend environment entries to Compose. They are not automatically forwarded merely by adding new root `.env` keys.

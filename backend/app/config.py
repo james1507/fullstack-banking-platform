@@ -19,11 +19,16 @@ class Settings(BaseSettings):
     login_attempts_per_minute: int = Field(default=10, ge=1, le=1000)
     transfer_min_vnd: int = Field(default=1, ge=1, le=9007199254740991)
     transfer_max_vnd: int = Field(default=9007199254740991, ge=1, le=9007199254740991)
+    # Lets operators fail notification delivery on purpose; local development only.
+    incident_simulation: bool = False
 
     @model_validator(mode="after")
     def valid_transfer_bounds(self):
         if self.transfer_min_vnd > self.transfer_max_vnd:
             raise ValueError("Minimum transfer amount cannot exceed maximum.")
+        if self.incident_simulation and self.cookie_secure:
+            # Secure cookies mean an HTTPS deployment; fault injection must never run there.
+            raise ValueError("INCIDENT_SIMULATION is for local development; disable it here.")
         return self
 
     @property

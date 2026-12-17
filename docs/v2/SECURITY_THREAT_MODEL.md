@@ -19,4 +19,4 @@ Portfolio simulation with public synthetic accounts. No real money/PII/payment i
 
 Negative control: a temporary source copy removed the account-owner predicate. Existing isolation test returned 200 instead of expected 404 and failed as intended. Canonical source stayed unchanged; see [test report](TEST_REPORT.md). This establishes one test's sensitivity, not complete security coverage.
 
-Security settings, password change/session listing/revocation, nonsecurity opt-out, dev incident UI and threat-driven load testing remain pending. No external messages are sent. Do not expose these public demo credentials as production authentication.
+Security settings, password change/session listing/revocation, nonsecurity opt-out and threat-driven load testing remain pending. The development-only incident simulator is off unless `INCIDENT_SIMULATION=true`, the API refuses to start with it and `COOKIE_SECURE=true` together, its routes answer 404 when off, and it can only delay notifications, never touch money. No external messages are sent. Do not expose these public demo credentials as production authentication.
