@@ -34,6 +34,8 @@ import {
 import { Select } from './components/Select';
 import { TransferForm } from './TransferForm';
 import { DashboardKpis, SpendingTrend } from './AnalyticsPage';
+import { t } from './lib/i18n';
+import { LanguageToggle } from './components/LanguageToggle';
 import { SaveTemplate } from './TemplatesPage';
 
 const loginSchema = z.object({
@@ -76,45 +78,47 @@ export function LoginPage() {
           <span className="brand-symbol">m</span> moneta.
         </Link>
         <div className="login-story-content">
-          <span className="eyebrow light">FICTIONAL MONEY. REAL POSSIBILITIES.</span>
+          <span className="eyebrow light">{t('FICTIONAL MONEY. REAL POSSIBILITIES.')}</span>
           <h1>
-            Make room
+            {t('Make room')}
             <br />
-            for better
+            {t('for better')}
             <br />
-            <em>banking.</em>
+            <em>{t('banking.')}</em>
           </h1>
           <p>
-            A little clarity. A lot of confidence.
+            {t('A little clarity. A lot of confidence.')}
             <br />
-            Your everyday finances, thoughtfully connected.
+            {t('Your everyday finances, thoughtfully connected.')}
           </p>
           <div className="login-feature">
             <ShieldCheck size={20} />
             <span>
-              Secure by design.<small>Atomic transfers. Protected sessions. Peace of mind.</small>
+              {t('Secure by design.')}
+              <small>{t('Atomic transfers. Protected sessions. Peace of mind.')}</small>
             </span>
           </div>
         </div>
         <span className="login-story-footer">
-          A full-stack banking simulation · Portfolio edition
+          {t('A full-stack banking simulation · Portfolio edition')}
         </span>
         <div className="login-orbit" aria-hidden="true" />
       </section>
       <section className="login-form-side">
+        <LanguageToggle />
         <span className="demo-badge">
-          <span /> Demo · Simulated money
+          <span /> {t('Demo · Simulated money')}
         </span>
         <div className="login-form-wrap">
           <div className="login-lock">
             <Fingerprint size={28} />
           </div>
-          <span className="eyebrow">YOUR PERSONAL WORKSPACE</span>
-          <h2>Welcome back.</h2>
-          <p className="muted">Sign in. Take a look around. Make yourself at home.</p>
+          <span className="eyebrow">{t('YOUR PERSONAL WORKSPACE')}</span>
+          <h2>{t('Welcome back.')}</h2>
+          <p className="muted">{t('Sign in. Take a look around. Make yourself at home.')}</p>
           <form onSubmit={form.handleSubmit(submit)} noValidate>
             <div className="field">
-              <label htmlFor="email">Email address</label>
+              <label htmlFor="email">{t('Email address')}</label>
               <input
                 id="email"
                 type="email"
@@ -130,7 +134,7 @@ export function LoginPage() {
               )}
             </div>
             <div className="field">
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">{t('Password')}</label>
               <input
                 id="password"
                 type="password"
@@ -147,14 +151,14 @@ export function LoginPage() {
             </div>
             {error != null && <ErrorAlert error={error} />}
             <button className="button primary login-submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? 'Signing in…' : 'Sign in to your workspace'}{' '}
+              {form.formState.isSubmitting ? t('Signing in…') : t('Sign in to your workspace')}{' '}
               <ArrowRight size={17} />
             </button>
           </form>
           <div className="demo-credentials">
-            <span className="eyebrow">TAKE IT FOR A TEST DRIVE</span>
+            <span className="eyebrow">{t('TAKE IT FOR A TEST DRIVE')}</span>
             <p>
-              Demo credentials are prefilled. Switch to{' '}
+              {t('Demo credentials are prefilled. Switch to')}{' '}
               <button
                 className="text-button"
                 onClick={() =>
@@ -166,16 +170,18 @@ export function LoginPage() {
                   )
                 }
               >
-                {form.watch('email') === 'alice@example.test' ? 'Bob' : 'Alice'}’s account
+                {t('{name}’s account', {
+                  name: form.watch('email') === 'alice@example.test' ? 'Bob' : 'Alice',
+                })}
               </button>{' '}
-              to see the other side.
+              {t('to see the other side.')}
             </p>
             <code>DemoPass123!</code>
-            <small>Development credentials only. Never use real banking details.</small>
+            <small>{t('Development credentials only. Never use real banking details.')}</small>
           </div>
         </div>
         <div className="login-bottom">
-          <LockKeyhole size={13} /> No real money or personal information required.
+          <LockKeyhole size={13} /> {t('No real money or personal information required.')}
         </div>
       </section>
     </main>
@@ -226,12 +232,12 @@ export function DashboardPage() {
   return (
     <>
       <PageHeading
-        eyebrow="A LITTLE CLARITY FOR YOUR DAY"
-        title={`Looking good, ${user?.display_name}.`}
-        description="Here’s what’s happening with your money today."
+        eyebrow={t('A LITTLE CLARITY FOR YOUR DAY')}
+        title={t('Looking good, {name}.', { name: user?.display_name ?? '' })}
+        description={t('Here’s what’s happening with your money today.')}
         action={
           <Link className="button primary" to="/transfers/new">
-            <ArrowUpRight size={17} /> Send money
+            <ArrowUpRight size={17} /> {t('Send money')}
           </Link>
         }
       />
@@ -244,7 +250,7 @@ export function DashboardPage() {
                 <CreditCard size={18} />
               </span>
               <div>
-                <p>Active accounts</p>
+                <p>{t('Active accounts')}</p>
                 <strong>
                   {String(items.filter((account) => account.status === 'ACTIVE').length).padStart(
                     2,
@@ -252,17 +258,17 @@ export function DashboardPage() {
                   )}
                 </strong>
               </div>
-              <span className="stat-label">All in VND</span>
+              <span className="stat-label">{t('All in VND')}</span>
             </div>
             <div className="stat">
               <span className="stat-icon">
                 <ArrowLeftRightIcon />
               </span>
               <div>
-                <p>Total transfers</p>
+                <p>{t('Total transfers')}</p>
                 <strong>{String(s.transfer_count).padStart(2, '0')}</strong>
               </div>
-              <span className="stat-label">Completed</span>
+              <span className="stat-label">{t('Completed')}</span>
             </div>
           </div>
           <DashboardKpis timezone={user?.timezone || 'Asia/Ho_Chi_Minh'} />
@@ -270,11 +276,11 @@ export function DashboardPage() {
           <section className="panel transactions-panel">
             <div className="section-heading">
               <div>
-                <h2>Recent activity</h2>
-                <p>Your latest moves, all in one place.</p>
+                <h2>{t('Recent activity')}</h2>
+                <p>{t('Your latest moves, all in one place.')}</p>
               </div>
               <Link className="text-link" to="/transfers">
-                View all <ArrowRight size={14} />
+                {t('View all')} <ArrowRight size={14} />
               </Link>
             </div>
             <TransactionTable transfers={s.recent_transfers} accounts={items} />
@@ -283,9 +289,9 @@ export function DashboardPage() {
         <aside className="dashboard-aside">
           <section>
             <div className="section-heading compact">
-              <h2>Your accounts</h2>
+              <h2>{t('Your accounts')}</h2>
               <Link className="text-link" to="/accounts">
-                View all <ArrowUpRight size={14} />
+                {t('View all')} <ArrowUpRight size={14} />
               </Link>
             </div>
             {items[0] && <AccountCard account={items[0]} />}
@@ -294,8 +300,8 @@ export function DashboardPage() {
                 <ArrowUpRight size={20} />
               </span>
               <div>
-                <strong>Make someone’s day</strong>
-                <small>Send a demo transfer</small>
+                <strong>{t('Make someone’s day')}</strong>
+                <small>{t('Send a demo transfer')}</small>
               </div>
               <ArrowRight size={16} />
             </Link>
@@ -309,23 +315,26 @@ export function DashboardPage() {
                 <Check size={12} />
               </span>
             </div>
-            <span className="eyebrow">BUILT FOR PEACE OF MIND</span>
+            <span className="eyebrow">{t('BUILT FOR PEACE OF MIND')}</span>
             <h3>
-              Every transfer.
+              {t('Every transfer.')}
               <br />
-              Accounted for.
+              {t('Accounted for.')}
             </h3>
             <p>
-              Protected sessions, balanced ledgers and safe retries. Good engineering works quietly.
+              {t(
+                'Protected sessions, balanced ledgers and safe retries. Good engineering works quietly.',
+              )}
             </p>
             <Link className="text-link" to="/about">
-              Under the hood <ArrowUpRight size={14} />
+              {t('Under the hood')} <ArrowUpRight size={14} />
             </Link>
           </section>
           <div className="environment-note">
             <span className="live-dot" />
             <span>
-              Sandbox is ready<small>Explore freely. It’s all simulated.</small>
+              {t('Sandbox is ready')}
+              <small>{t('Explore freely. It’s all simulated.')}</small>
             </span>
           </div>
         </aside>

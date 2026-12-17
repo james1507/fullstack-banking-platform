@@ -411,6 +411,7 @@ class ProfileUpdate(BaseModel):
     display_name: str | None = Field(None, min_length=1, max_length=100)
     timezone: str | None = Field(None, min_length=1, max_length=64)
     muted_notification_kinds: list[NotificationKind] | None = Field(None, max_length=3)
+    locale: Literal["en", "vi"] | None = None
 
 
 class PasswordChange(BaseModel):

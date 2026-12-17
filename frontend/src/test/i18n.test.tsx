@@ -1,0 +1,63 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { getLocale, setLocale, t } from '../lib/i18n';
+import { VI } from '../lib/vi';
+import { formatVND } from '../lib/format';
+import { LanguageToggle } from '../components/LanguageToggle';
+import { settingsApi } from '../lib/api';
+
+const auth = vi.hoisted(() => ({ user: null as null | { locale: string }, updateUser: vi.fn() }));
+vi.mock('../auth', () => ({ useAuth: () => auth }));
+vi.mock('../lib/api', async (original) => ({
+  ...(await original<typeof import('../lib/api')>()),
+  settingsApi: { updateProfile: vi.fn() },
+}));
+
+afterEach(() => {
+  setLocale('en');
+  auth.user = null;
+  vi.clearAllMocks();
+});
+
+it('translates known strings, falls back to English and fills placeholders', () => {
+  expect(t('Sign out')).toBe('Sign out');
+  setLocale('vi');
+  expect(t('Sign out')).toBe('Đăng xuất');
+  expect(t('A string nobody translated')).toBe('A string nobody translated');
+  expect(t('Looking good, {name}.', { name: 'Alice' })).toBe('Mọi thứ ổn cả, Alice.');
+  expect(t('{missing} stays')).toBe('{missing} stays');
+  expect(document.documentElement.lang).toBe('vi');
+  expect(localStorage.getItem('moneta.locale')).toBe('vi');
+});
+
+it('formats money the Vietnamese way when Vietnamese is chosen', () => {
+  expect(formatVND(1150000)).toBe('1,150,000 ₫');
+  setLocale('vi');
+  expect(formatVND(1150000n)).toBe('1.150.000 ₫');
+});
+
+it('every placeholder in a Vietnamese string exists in its English key', () => {
+  const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  for (const [en, vi] of Object.entries(VI)) expect(names(vi), en).toEqual(names(en));
+});
+
+it('toggle switches at once and saves the choice to a signed-in profile', async () => {
+  const user = userEvent.setup();
+  auth.user = { locale: 'en' };
+  vi.mocked(settingsApi.updateProfile).mockResolvedValue({ locale: 'vi' } as never);
+  render(<LanguageToggle />);
+  await user.click(screen.getByRole('button', { name: 'Switch to Vietnamese' }));
+  expect(getLocale()).toBe('vi');
+  expect(settingsApi.updateProfile).toHaveBeenCalledWith({ locale: 'vi' });
+  await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ locale: 'vi' }));
+  expect(screen.getByRole('button', { name: 'Chuyển sang tiếng Anh' })).toHaveTextContent('VI');
+});
+
+it('toggle works signed out without calling the API', async () => {
+  const user = userEvent.setup();
+  render(<LanguageToggle />);
+  await user.click(screen.getByRole('button', { name: 'Switch to Vietnamese' }));
+  expect(getLocale()).toBe('vi');
+  expect(settingsApi.updateProfile).not.toHaveBeenCalled();
+});

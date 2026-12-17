@@ -2415,3 +2415,23 @@ a.stat {
 .trend-chart li {
   position: relative;
 }
+
+.lang-toggle {
+  min-width: 36px;
+  height: 32px;
+  border: 1px solid #dfe5dc;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #33452d;
+  cursor: pointer;
+}
+.lang-toggle:hover {
+  background: #f4f6ed;
+}
+.login-form-side > .lang-toggle {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+}

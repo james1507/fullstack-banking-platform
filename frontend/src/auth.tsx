@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, restoreSession, setToken, type User } from './lib/api';
+import { setLocale } from './lib/i18n';
 import { ErrorAlert, LoadingSkeleton } from './components/ui';
 
 type AuthState = {
@@ -31,6 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void boot();
   }, [boot]);
+  useEffect(() => {
+    // The profile is the source of truth once signed in; before that, the browser's last choice.
+    if (user?.locale === 'en' || user?.locale === 'vi') setLocale(user.locale);
+  }, [user]);
   useEffect(() => {
     const expire = () => {
       setToken(null);
