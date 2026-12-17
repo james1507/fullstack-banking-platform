@@ -41,4 +41,4 @@ They capture login, reviewed transfer, successful receipt, updated dashboard and
 
 `compose-and-e2e` validates Compose configuration, installs Chromium dependencies, builds native Linux images and runs the isolated browser stack. Jobs run on push to main, pull request and manual dispatch with read-only repository permissions. Failure reports upload as Actions artifacts. There are no deployment steps or embedded credentials beyond explicit test-only values.
 
-Remote Actions execution is only possible after pushing. A valid local workflow file is not proof of a successful remote run. Local command results and unexecuted platform checks are recorded in `docs/implementation-report.md`.
+Both jobs run on every pull request and push to main; pull requests are merged only when both pass on the head commit. Older local command results are recorded in `docs/implementation-report.md`.

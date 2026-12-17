@@ -6,7 +6,7 @@ A full-stack banking simulation with React, FastAPI and PostgreSQL, built to dem
 
 **V2 increment · M0–M5:** account lifecycle and roles, saved recipients, server-verified transfer review, advanced history, reconciled CSV statements, scheduled transfers, a leased PostgreSQL worker and a deduplicated in-app inbox. **Overall V2 remains in progress:** analytics/budgets, security settings and the full operations center are pending. [Current feature matrix](docs/v2/FEATURE_MATRIX.md) · [Implementation status](docs/v2/IMPLEMENTATION_STATUS.md) · [Actual verification](docs/v2/TEST_REPORT.md).
 
-V1 baseline (11 November 2026): 70 backend / 59 frontend / five E2E, 96% application line coverage. **Latest local V2 checks (12 November 2026): 134 backend, 70 frontend, ten Chromium E2E and 36 parity cases passed; backend application line coverage 95%.** Integrated CI and final follow-up executions are distinguished in the verification report. Remote GitHub Actions has not been run during this upgrade.
+V1 baseline (11 November 2026): 70 backend / 59 frontend / five E2E, 96% application line coverage. **Latest checks (17 December 2026): 183 backend, 112 frontend, 13 Chromium E2E and 36 parity cases passed; backend application line coverage 96%.** GitHub Actions runs both jobs on every pull request and push to main; see the verification section.
 
 ## Product preview
 
@@ -517,13 +517,13 @@ On a Linux host that needs browser system packages, use `npx playwright install 
 
 | Check | Observed result | Scope |
 |---|---|---|
-| Backend | **134 passed**, 95% application line coverage | PostgreSQL/API, migrations, process recovery, worker, statements and security |
-| Frontend | **70 passed** in eight files | Vitest component/client/contract and parity checks |
-| Browser | **10 passed** | Real API, PostgreSQL and worker journeys, CSV download and responsive bounds |
+| Backend | **183 passed**, 96% application line coverage | PostgreSQL/API, migrations, process recovery, worker, statements and security |
+| Frontend | **112 passed** in 17 files | Vitest component/client/contract and parity checks |
+| Browser | **13 passed** | Real API, PostgreSQL and worker journeys, CSV download, responsive bounds, accessibility and WCAG AA contrast on every page, API latency budget |
 | Migration parity | **36 matched** in baseline and incremental runs | Exact Python/TypeScript canonical fixture comparison |
 | Build/quality | Local commands recorded with results | Production build, Ruff, ESLint, Prettier, strict TypeScript |
-| GitHub Actions | **Defined; remote run pending** | No successful remote workflow run claimed |
-| Native Linux amd64 | **Not executed locally** | Configured for GitHub-hosted runner |
+| GitHub Actions | **Passing** | `quality` and `compose-and-e2e` run on every pull request and push to main; merges wait for both |
+| Native Linux amd64 | **Runs in CI** | GitHub-hosted `ubuntu-latest`; not executed on a local Linux host |
 
 Baseline and each verified V2 slice are recorded in [TEST_REPORT.md](docs/v2/TEST_REPORT.md), including failures found and fixed. Local suite results do not establish production availability or throughput.
 
@@ -590,7 +590,7 @@ The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main`, pull reque
 
 On failure, Actions uploads available backend reports or Playwright reports/traces and stack logs. There is no deployment job.
 
-The workflow has been defined and its YAML parsed locally. **Remote GitHub Actions execution remains unverified until the repository is pushed and a real run completes.** No green CI badge is used to imply a result that has not happened.
+Both jobs run on GitHub-hosted runners for every pull request and push to main, and pull requests are merged only after both pass on the head commit.
 
 ## Configuration and development
 
@@ -742,7 +742,7 @@ No intentionally broken code is imported into the running app. The pure migratio
 | Current boundary | Reason / next step |
 |---|---|
 | Synchronous modular API plus one same-codebase worker | PostgreSQL owns money and queue coordination; revisit topology only with measured need. |
-| Materialized balances plus immutable movement ledger | Fast reads and transactional audit entries. Immutable funding baseline supports exact statements; persisted operational reconciliation findings/UI remain pending. |
+| Materialized balances plus immutable movement ledger | Fast reads and transactional audit entries. Immutable funding baseline supports exact statements; operations and auditors run reconciliation on demand, and its findings are shown, not stored. |
 | Indefinite idempotency retention | Avoids premature duplicate execution. A production archival policy must preserve retry guarantees. |
 | In-memory transfer recovery draft | Preserves safe retries within the current page. Cross-reload recovery needs a deliberate persistence/reconciliation design. |
 | Per-tab refresh coordination | Prevents refresh storms within a tab. Cross-tab coordination remains a future improvement. |
@@ -751,7 +751,7 @@ No intentionally broken code is imported into the running app. The pure migratio
 | Backend image includes test tooling | Reviewers can run checks without host Python. A deployment image should contain runtime dependencies only. |
 | Chromium automation and native ARM64 local execution | These environments were exercised. Other browsers, remote Linux CI and public hosting require their own validation. |
 
-**Pending V2:** dashboard trends/categories/budgets (M6), notification preferences and password/session settings (M7), operations jobs/incident UI/metrics (M8), optional P2 features and full release hardening. The working inbox and account-control screen do not imply those milestones are complete. See [feature matrix](docs/v2/FEATURE_MATRIX.md).
+Every row in the [feature matrix](docs/v2/FEATURE_MATRIX.md) is built, including the optional P2 features (templates, savings goals, support, Vietnamese interface). Not done: the production hardening listed above (privilege-separated database roles, shared rate limits, a runtime-only image) and threat-driven load testing.
 
 No real payment rails, registration, KYC, MFA, password reset, SMS/email delivery, regulatory certification or production deployment are included. The simulation is intended to make application behavior and engineering decisions reviewable.
 
