@@ -17,3 +17,5 @@ compose down -v > /dev/null 2>&1 || true
 compose up --build -d --wait
 cd "$root/frontend"
 BASE_URL=http://localhost:5174 npm run test:e2e
+# Latency budget on the same disposable stack; it posts real (fictional) transfers.
+python3 "$root/scripts/measure-latency.py" http://localhost:5174
