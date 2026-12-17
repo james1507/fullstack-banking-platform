@@ -6,15 +6,16 @@ import { formatDate } from './lib/format';
 import { PageHeading } from './pages';
 import { EmptyState, ErrorAlert, LoadingSkeleton } from './components/ui';
 import { Select } from './components/Select';
+import { t } from './lib/i18n';
 
 const KINDS = [
-  { value: '', label: 'All kinds' },
-  { value: 'TRANSFER_POSTED', label: 'Transfers posted' },
-  { value: 'SCHEDULE_OUTCOME', label: 'Scheduled transfers' },
-  { value: 'BUDGET_THRESHOLD', label: 'Budget alerts' },
-  { value: 'ACCOUNT_STATUS', label: 'Account status' },
-  { value: 'SECURITY', label: 'Security' },
-  { value: 'SUPPORT', label: 'Support replies' },
+  { value: '', label: t('All kinds') },
+  { value: 'TRANSFER_POSTED', label: t('Transfers posted') },
+  { value: 'SCHEDULE_OUTCOME', label: t('Scheduled transfers') },
+  { value: 'BUDGET_THRESHOLD', label: t('Budget alerts') },
+  { value: 'ACCOUNT_STATUS', label: t('Account status') },
+  { value: 'SECURITY', label: t('Security') },
+  { value: 'SUPPORT', label: t('Support replies') },
 ];
 const DETAILS: Record<string, string> = {
   SCHEDULE_OUTCOME: '/scheduled-transfers',
@@ -45,22 +46,24 @@ export function InboxPage() {
   return (
     <>
       <PageHeading
-        eyebrow="COMMITTED EVENTS, DELIVERED DURABLY"
-        title="Your inbox."
-        description="Internal demo notifications from the PostgreSQL outbox. No emails or SMS are sent."
+        eyebrow={t('COMMITTED EVENTS, DELIVERED DURABLY')}
+        title={t('Your inbox.')}
+        description={t(
+          'Internal demo notifications from the PostgreSQL outbox. No emails or SMS are sent.',
+        )}
         action={
           <button
             className="button secondary"
             disabled={mutation.isPending || !query.data?.unread_count}
             onClick={() => mutation.mutate('all')}
           >
-            Mark all read
+            {t('Mark all read')}
           </button>
         }
       />
       <div className="filter-grid">
         <div className="field">
-          <label htmlFor="inbox-kind">Kind</label>
+          <label htmlFor="inbox-kind">{t('Kind')}</label>
           <Select
             id="inbox-kind"
             value={kind}
@@ -80,7 +83,7 @@ export function InboxPage() {
               setCursor('');
             }}
           />{' '}
-          Unread only
+          {t('Unread only')}
         </label>
       </div>
       {mutation.error && <ErrorAlert error={mutation.error} />}
@@ -90,15 +93,15 @@ export function InboxPage() {
         <ErrorAlert error={query.error} retry={() => void query.refetch()} />
       ) : (
         <>
-          <p role="status">{query.data.unread_count} unread</p>
+          <p role="status">{t('{count} unread', { count: query.data.unread_count })}</p>
           {!query.data.items.length ? (
             filtered ? (
-              <EmptyState title="Nothing matches">
-                Try another kind or include read items.
+              <EmptyState title={t('Nothing matches')}>
+                {t('Try another kind or include read items.')}
               </EmptyState>
             ) : (
-              <EmptyState title="All quiet here">
-                Committed transfer and schedule updates appear after worker delivery.
+              <EmptyState title={t('All quiet here')}>
+                {t('Committed transfer and schedule updates appear after worker delivery.')}
               </EmptyState>
             )
           ) : (
@@ -106,7 +109,7 @@ export function InboxPage() {
               {query.data.items.map((row) => (
                 <article className="panel settings-panel" key={row.id}>
                   <span className="eyebrow">
-                    {row.read_at ? 'READ' : 'UNREAD'} · {formatDate(row.created_at)}
+                    {row.read_at ? t('READ') : t('UNREAD')} · {formatDate(row.created_at)}
                   </span>
                   <h2>{row.title}</h2>
                   <p>{row.body}</p>
@@ -119,7 +122,7 @@ export function InboxPage() {
                           : (DETAILS[row.kind] ?? '/')
                       }
                     >
-                      View details
+                      {t('View details')}
                     </Link>
                     {!row.read_at && (
                       <button
@@ -127,7 +130,7 @@ export function InboxPage() {
                         disabled={mutation.isPending}
                         onClick={() => mutation.mutate(row.id)}
                       >
-                        Mark read
+                        {t('Mark read')}
                       </button>
                     )}
                   </div>
@@ -137,14 +140,14 @@ export function InboxPage() {
           )}
           <div className="action-row">
             <button className="button secondary" disabled={!cursor} onClick={() => setCursor('')}>
-              Newest notifications
+              {t('Newest notifications')}
             </button>
             <button
               className="button secondary"
               disabled={!query.data.next_cursor}
               onClick={() => setCursor(query.data.next_cursor!)}
             >
-              Older notifications
+              {t('Older notifications')}
             </button>
           </div>
         </>

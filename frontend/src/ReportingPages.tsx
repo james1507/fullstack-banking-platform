@@ -7,6 +7,7 @@ import { formatVND } from './lib/format';
 import { PageHeading } from './pages';
 import { Select } from './components/Select';
 import { EmptyState, ErrorAlert, LoadingSkeleton, TransactionTable } from './components/ui';
+import { t } from './lib/i18n';
 
 export function AdvancedHistoryPage() {
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.accounts });
@@ -25,12 +26,14 @@ export function AdvancedHistoryPage() {
   return (
     <>
       <PageHeading
-        eyebrow="FIND THE DETAILS THAT MATTER"
-        title="Explore transactions."
-        description="Server-side filters and stable cursor navigation. Only committed internal transfers involving your accounts appear."
+        eyebrow={t('FIND THE DETAILS THAT MATTER')}
+        title={t('Explore transactions.')}
+        description={t(
+          'Server-side filters and stable cursor navigation. Only committed internal transfers involving your accounts appear.',
+        )}
         action={
           <Link className="button secondary" to="/transfers">
-            Simple history
+            {t('Simple history')}
           </Link>
         }
       />
@@ -43,7 +46,7 @@ export function AdvancedHistoryPage() {
             const from = String(data.get('date_from'));
             const to = String(data.get('date_to'));
             if (Boolean(from) !== Boolean(to)) {
-              setError(new Error('Choose both start and end dates.'));
+              setError(new Error(t('Choose both start and end dates.')));
               return;
             }
             const next = new URLSearchParams({ page_size: '10' });
@@ -59,13 +62,13 @@ export function AdvancedHistoryPage() {
         >
           <div className="filter-grid">
             <div className="field">
-              <label htmlFor="search-account">Account</label>
+              <label htmlFor="search-account">{t('Account')}</label>
               <Select
                 id="search-account"
                 value={account}
                 onChange={setAccount}
                 options={[
-                  { value: '', label: 'All your accounts' },
+                  { value: '', label: t('All your accounts') },
                   ...(accounts.data || []).map((row) => ({
                     value: row.id,
                     label: row.name,
@@ -75,46 +78,47 @@ export function AdvancedHistoryPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="search-direction">Direction</label>
+              <label htmlFor="search-direction">{t('Direction')}</label>
               <Select
                 id="search-direction"
                 value={direction}
                 onChange={setDirection}
                 options={[
-                  { value: '', label: 'All directions' },
-                  { value: 'OUTGOING', label: 'Outgoing' },
-                  { value: 'INCOMING', label: 'Incoming' },
+                  { value: '', label: t('All directions') },
+                  { value: 'OUTGOING', label: t('Outgoing') },
+                  { value: 'INCOMING', label: t('Incoming') },
                 ]}
               />
             </div>
             <div className="field">
-              <label htmlFor="search-reference">Reference contains</label>
+              <label htmlFor="search-reference">{t('Reference contains')}</label>
               <input id="search-reference" name="reference" maxLength={50} />
             </div>
             <div className="field">
-              <label htmlFor="search-from">From date</label>
+              <label htmlFor="search-from">{t('From date')}</label>
               <input id="search-from" name="date_from" type="date" />
             </div>
             <div className="field">
-              <label htmlFor="search-to">Through date</label>
+              <label htmlFor="search-to">{t('Through date')}</label>
               <input id="search-to" name="date_to" type="date" />
             </div>
             <div className="field">
-              <label htmlFor="search-minimum">Minimum VND</label>
+              <label htmlFor="search-minimum">{t('Minimum VND')}</label>
               <input id="search-minimum" name="min_amount" inputMode="numeric" pattern="[0-9]+" />
             </div>
             <div className="field">
-              <label htmlFor="search-maximum">Maximum VND</label>
+              <label htmlFor="search-maximum">{t('Maximum VND')}</label>
               <input id="search-maximum" name="max_amount" inputMode="numeric" pattern="[0-9]+" />
             </div>
           </div>
           <p className="muted">
-            Newest first, using timestamp and ID. Dates follow your profile timezone; both bounds
-            are inclusive, up to 366 days.
+            {t(
+              'Newest first, using timestamp and ID. Dates follow your profile timezone; both bounds are inclusive, up to 366 days.',
+            )}
           </p>
           {error && <ErrorAlert error={error} />}
           <button className="button primary" disabled={history.isFetching}>
-            Apply search filters
+            {t('Apply search filters')}
           </button>
         </form>
       </section>
@@ -129,22 +133,22 @@ export function AdvancedHistoryPage() {
         ) : (
           <>
             <TransactionTable transfers={history.data.items} accounts={accounts.data || []} />
-            <nav className="pagination" aria-label="Cursor pagination">
-              <span>Page {cursors.length} · Committed transfers</span>
+            <nav className="pagination" aria-label={t('Cursor pagination')}>
+              <span>{t('Page {page} · Committed transfers', { page: cursors.length })}</span>
               <div>
                 <button
                   className="button secondary"
                   disabled={cursors.length === 1 || history.isFetching}
                   onClick={() => setCursors((value) => value.slice(0, -1))}
                 >
-                  Previous results
+                  {t('Previous results')}
                 </button>
                 <button
                   className="button secondary"
                   disabled={!history.data.next_cursor || history.isFetching}
                   onClick={() => setCursors((value) => [...value, history.data.next_cursor])}
                 >
-                  Next results
+                  {t('Next results')}
                 </button>
               </div>
             </nav>
@@ -191,9 +195,11 @@ export function StatementsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="EVERY MOVEMENT. A CLEAR RECORD."
-        title="Account statements."
-        description="Reconciled from immutable ledger entries and the account’s opening baseline. Fictional internal transfers only."
+        eyebrow={t('EVERY MOVEMENT. A CLEAR RECORD.')}
+        title={t('Account statements.')}
+        description={t(
+          'Reconciled from immutable ledger entries and the account’s opening baseline. Fictional internal transfers only.',
+        )}
       />
       <section className="panel settings-panel search-panel">
         <form
@@ -213,7 +219,7 @@ export function StatementsPage() {
         >
           <div className="filter-grid">
             <div className="field">
-              <label htmlFor="statement-account">Statement account</label>
+              <label htmlFor="statement-account">{t('Statement account')}</label>
               <Select
                 id="statement-account"
                 value={accountId}
@@ -226,7 +232,7 @@ export function StatementsPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="statement-from">Statement from</label>
+              <label htmlFor="statement-from">{t('Statement from')}</label>
               <input
                 id="statement-from"
                 name="from"
@@ -236,7 +242,7 @@ export function StatementsPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="statement-to">Statement through</label>
+              <label htmlFor="statement-to">{t('Statement through')}</label>
               <input
                 id="statement-to"
                 name="to"
@@ -247,11 +253,13 @@ export function StatementsPage() {
             </div>
           </div>
           <p className="muted">
-            Timezone: {user?.timezone}. Inclusive local dates, up to 366 days and 5,000 rows. If the
-            account opened later, the statement begins at account creation.
+            {t(
+              'Timezone: {zone}. Inclusive local dates, up to 366 days and 5,000 rows. If the account opened later, the statement begins at account creation.',
+              { zone: user?.timezone ?? '' },
+            )}
           </p>
           <button className="button primary" disabled={!accountId || report.isFetching}>
-            Build statement
+            {t('Build statement')}
           </button>
         </form>
       </section>
@@ -260,9 +268,10 @@ export function StatementsPage() {
       )}
       {!filters ? (
         <section className="panel">
-          <EmptyState title="Choose your account and period">
-            A consistent database snapshot produces each statement. Exported CSV includes UTC/local
-            timestamps and safe spreadsheet text.
+          <EmptyState title={t('Choose your account and period')}>
+            {t(
+              'A consistent database snapshot produces each statement. Exported CSV includes UTC/local timestamps and safe spreadsheet text.',
+            )}
           </EmptyState>
         </section>
       ) : report.isPending ? (
@@ -275,22 +284,22 @@ export function StatementsPage() {
             <span className="eyebrow">
               {data.account_number} · {data.date_from} — {data.date_to}
             </span>
-            <h2>Statement summary</h2>
+            <h2>{t('Statement summary')}</h2>
             <dl className="statement-totals">
               <div>
-                <dt>Opening balance</dt>
+                <dt>{t('Opening balance')}</dt>
                 <dd>{formatVND(BigInt(data.opening_balance_vnd))}</dd>
               </div>
               <div>
-                <dt>Total credits</dt>
+                <dt>{t('Total credits')}</dt>
                 <dd>{formatVND(BigInt(data.total_credit_vnd))}</dd>
               </div>
               <div>
-                <dt>Total debits</dt>
+                <dt>{t('Total debits')}</dt>
                 <dd>{formatVND(BigInt(data.total_debit_vnd))}</dd>
               </div>
               <div>
-                <dt>Closing balance</dt>
+                <dt>{t('Closing balance')}</dt>
                 <dd>{formatVND(BigInt(data.closing_balance_vnd))}</dd>
               </div>
             </dl>
@@ -303,12 +312,13 @@ export function StatementsPage() {
               disabled={download.isPending}
               onClick={() => download.mutate()}
             >
-              {download.isPending ? 'Preparing CSV…' : 'Download CSV statement'}
+              {download.isPending ? t('Preparing CSV…') : t('Download CSV statement')}
             </button>
             {download.error && <ErrorAlert error={download.error} />}
             <small>
-              Exports are owner-only and audited. No real banking statement or regulatory document
-              is produced.
+              {t(
+                'Exports are owner-only and audited. No real banking statement or regulatory document is produced.',
+              )}
             </small>
           </section>
         )

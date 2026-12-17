@@ -128,6 +128,10 @@ Translated the send-money form (validation messages are translated where they ar
 
 Translated account opening and detail, saved recipients, transfer templates (including the receipt's "Save as template" box) and savings goals: about 95 strings. Loop variables named `t` were renamed so they no longer shadow the translator. Local checks: 109 frontend unit, 13 E2E; the four pages checked in Vietnamese in the browser.
 
+## Vietnamese interface, part 4 (17 December 2026)
+
+Translated statements, advanced search, monthly insights (budgets, categories, categorisation table) and the inbox page: about 105 strings. The server's "Uncategorized" row (the one with no category id) is labelled on the client. Notification titles and bodies are rendered by the worker in English; translating them needs the worker to read the recipient's locale. Local checks: 109 frontend unit, 13 E2E; the four pages checked in Vietnamese in the browser.
+
 ## Next action
 
-Translate the remaining pages (statements, insights, schedules, support, inbox, settings, operations), one group per PR. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
+Translate the remaining pages (schedules, support, settings, operations), one group per PR, then render notification text in the recipient's locale. Remaining: the interactive incident UI (deliberately not shipped: it would need a fault-injection endpoint in the app), colour-contrast checks (need axe-core).
