@@ -1075,6 +1075,7 @@ tr:last-child td {
 }
 .field input,
 .field textarea,
+.save-template input,
 .search-field {
   width: 100%;
   border: 1px solid #dfe6da;
@@ -1354,6 +1355,35 @@ tr:last-child td {
 .pagination > div {
   display: flex;
   gap: 8px;
+}
+.receipt-actions {
+  justify-content: center;
+}
+/* Label above; name and Save side by side, wrapping on narrow screens. */
+.save-template {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 28px 0 20px;
+  padding-top: 22px;
+  border-top: 1px dashed #dce5d3;
+  text-align: left;
+}
+.save-template label {
+  flex-basis: 100%;
+  font-size: 11px;
+  font-weight: 550;
+  color: #50654e;
+}
+.save-template input {
+  flex: 1 1 200px;
+  width: auto;
+}
+.save-template .error-alert {
+  flex-basis: 100%;
+}
+.history-links {
+  margin: -8px 0 18px;
 }
 .receipt-wrap {
   max-width: 620px;

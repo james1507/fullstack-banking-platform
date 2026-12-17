@@ -470,14 +470,6 @@ export function HistoryPage() {
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.accounts });
   return (
     <>
-      <div className="action-row">
-        <Link className="text-link" to="/transfers/search">
-          {t('Advanced search')}
-        </Link>
-        <Link className="text-link" to="/statements">
-          {t('Account statements')}
-        </Link>
-      </div>
       <PageHeading
         eyebrow={t('EVERY MOVE TELLS A STORY')}
         title={t('Your transactions.')}
@@ -488,6 +480,14 @@ export function HistoryPage() {
           </Link>
         }
       />
+      <div className="action-row history-links">
+        <Link className="text-link" to="/transfers/search">
+          {t('Advanced search')}
+        </Link>
+        <Link className="text-link" to="/statements">
+          {t('Account statements')}
+        </Link>
+      </div>
       <section className="panel history-panel">
         <div className="history-filters">
           <div className="search-field">
@@ -635,12 +635,14 @@ export function ReceiptPage() {
             <dd>{formatVND(0)}</dd>
           </div>
         </dl>
-        <Link className="button primary" to="/transfers/new">
-          {t('Make another transfer')} <ArrowUpRight size={16} />
-        </Link>
-        <button className="button secondary" onClick={() => window.print()}>
-          {t('Print receipt')}
-        </button>
+        <div className="action-row receipt-actions">
+          <Link className="button primary" to="/transfers/new">
+            {t('Make another transfer')} <ArrowUpRight size={16} />
+          </Link>
+          <button className="button secondary" onClick={() => window.print()}>
+            {t('Print receipt')}
+          </button>
+        </div>
         {/* Only the sender can repeat this transfer. */}
         {accounts.data?.some((account) => account.id === transfer.source_account_id) && (
           <SaveTemplate transfer={transfer} />
