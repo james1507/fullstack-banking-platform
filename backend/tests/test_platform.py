@@ -433,3 +433,38 @@ def test_concurrent_refresh_reuse_revokes_new_token(client, headers):
     new_raw = next(raw for response, raw in results if response.status_code == 200)
     client.cookies.set(COOKIE, new_raw, domain="testserver.local", path=COOKIE_PATH)
     assert client.post(PATH + "/auth/refresh").status_code == 401
+
+
+def test_login_limit_counts_hits_from_other_processes(client, db, monkeypatch):
+    from sqlalchemy import text as sql
+
+    from app.config import settings
+
+    monkeypatch.setattr(settings(), "login_attempts_per_minute", 3)
+    # Hits another API process recorded: two recent, one expired.
+    db.execute(
+        sql(
+            "INSERT INTO rate_limit_hits (key, at) VALUES ('login:testclient', now()),"
+            " ('login:testclient', now()), ('login:testclient', now() - interval '2 minutes')"
+        )
+    )
+    db.commit()
+    bad = {"email": "nobody@example.test", "password": "bad"}
+    codes = [client.post(PATH + "/auth/login", json=bad).status_code for _ in range(2)]
+    assert codes == [401, 429], "two shared hits plus this one reach the limit of three"
+    assert (
+        db.scalar(
+            sql("SELECT count(*) FROM rate_limit_hits WHERE at < now() - interval '1 minute'")
+        )
+        == 0
+    )
+
+
+def test_concurrent_hits_never_exceed_the_limit():
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.security import take
+
+    with ThreadPoolExecutor(10) as pool:
+        results = list(pool.map(lambda _: take("concurrency-check", 4), range(20)))
+    assert results.count(True) == 4

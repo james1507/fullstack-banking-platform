@@ -168,6 +168,10 @@ All twelve images in `docs/screenshots` were regenerated from one `CAPTURE_DEMO=
 
 Migration 015 creates the `moneta_app` role: SELECT/INSERT/UPDATE/DELETE on every table (and, through default privileges, on tables later migrations add), sequence use, read-only `alembic_version`, and no ownership. `app.roles` runs after migrations with `MIGRATION_DATABASE_URL` (the owner) and creates or updates the login named in `DATABASE_URL` as a member; it does nothing when both URLs name the same user, as in CI. The API and worker now connect as `banking_app`; migrations, `make test-backend` and the restore check use the owner. `tests/test_app_role.py` shows the role can read and write rows but cannot disable or drop triggers, truncate the audit log, change the schema version or create tables, and that the login is created once and kept in sync.
 
+## Shared rate limits (17 December 2026)
+
+Sign-in (10 a minute per address), password change (5 per user) and recipient lookup (30 per user) were counted in each process's memory, so more API processes or a restart multiplied or reset them. Migration 016 adds `rate_limit_hits`; `security.take()` records a hit in its own transaction under a per-key advisory lock, deletes hits older than a minute and refuses once the limit is reached. Tests: hits written by another process count and expired ones do not; 20 concurrent attempts against a limit of 4 let exactly 4 through, and fail without the lock (checked by removing it). Found on the way: nginx does not forward the client address, so behind it all web users share one sign-in bucket.
+
 ## Next action
 
-Every row in the feature matrix is EXISTS. Remaining hardening: shared (not per-process) sign-in limits, a runtime-only backend image and threat-driven load testing.
+Every row in the feature matrix is EXISTS. Remaining hardening: forward and trust the client address behind nginx so the sign-in limit is per user address, a runtime-only backend image and threat-driven load testing.
