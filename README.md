@@ -752,7 +752,7 @@ No intentionally broken code is imported into the running app. The pure migratio
 | Backend image includes test tooling | Reviewers can run checks without host Python. A deployment image should contain runtime dependencies only. |
 | Chromium automation and native ARM64 local execution | These environments were exercised. Other browsers, remote Linux CI and public hosting require their own validation. |
 
-Every row in the [feature matrix](docs/v2/FEATURE_MATRIX.md) is built, including the optional P2 features (templates, savings goals, support, Vietnamese interface). Not done: the production hardening listed above (privilege-separated database roles, shared rate limits, a runtime-only image) and threat-driven load testing.
+Every row in the [feature matrix](docs/v2/FEATURE_MATRIX.md) is built, including the optional P2 features (templates, savings goals, support, Vietnamese interface). The API and worker use a least-privilege database role. Not done: the rest of the production hardening listed above (shared rate limits, a runtime-only image) and threat-driven load testing.
 
 No real payment rails, registration, KYC, MFA, password reset, SMS/email delivery, regulatory certification or production deployment are included. The simulation is intended to make application behavior and engineering decisions reviewable.
 
