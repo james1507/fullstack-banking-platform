@@ -14,3 +14,7 @@ No production deployment, production traffic, measured availability SLO or laten
 Use `docker compose logs --tail=100 backend worker` to inspect current logs. Do not log credentials, raw cookies, request bodies or SQL parameters. Completed-response replay links original saved result; HTTP request header still identifies each new attempt.
 
 Implemented: operator-only Prometheus text at `GET /api/v1/ops/metrics` (outbox and occurrence counts by state, oldest pending age, worker heartbeat age) and the Background jobs page. **Not implemented**: OpenTelemetry traces, alert rules, latency percentiles, production paging and load/performance reports. Nothing scrapes the metrics endpoint in the local stack.
+
+## Frontend budget
+
+`npm run check:bundle` (run in CI after `vite build`) fails when the JavaScript a first visit downloads exceeds 175 kB gzip, or any chunk exceeds 500 kB. On 17 December 2026 it was 155 kB (app 20 kB + vendor 135 kB). Raise the budget only with a reason in the commit.

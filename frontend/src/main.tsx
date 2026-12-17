@@ -1,18 +1,11 @@
+import { lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, ProtectedRoute, RoleGuard } from './auth';
-import { NewAccountPage, AccountDetailPage } from './AccountPages';
-import { OperationsPage, AuditPage, QueuesPage, ReconciliationPage } from './OperationsPages';
-import { BeneficiariesPage, NewBeneficiaryPage } from './BeneficiaryPages';
-import { AdvancedHistoryPage, StatementsPage } from './ReportingPages';
-import { SchedulesPage, NewSchedulePage, ScheduleDetailPage } from './SchedulePages';
-import { InboxPage } from './InboxPage';
+// AnalyticsPage and TemplatesPage stay eager: the dashboard and receipt import from them.
 import { AnalyticsPage } from './AnalyticsPage';
-import { SettingsPage } from './SettingsPage';
 import { TemplatesPage } from './TemplatesPage';
-import { GoalsPage } from './GoalsPage';
-import { SupportPage, SupportQueuePage, TicketPage } from './SupportPages';
 import { AppShell } from './components/AppShell';
 import {
   AboutPage,
@@ -25,6 +18,53 @@ import {
   ReceiptPage,
 } from './pages';
 import './styles.css';
+
+// Pages below load on first visit; AppShell shows a skeleton meanwhile.
+const NewAccountPage = lazy(() =>
+  import('./AccountPages').then((m) => ({ default: m.NewAccountPage })),
+);
+const AccountDetailPage = lazy(() =>
+  import('./AccountPages').then((m) => ({ default: m.AccountDetailPage })),
+);
+const OperationsPage = lazy(() =>
+  import('./OperationsPages').then((m) => ({ default: m.OperationsPage })),
+);
+const AuditPage = lazy(() => import('./OperationsPages').then((m) => ({ default: m.AuditPage })));
+const QueuesPage = lazy(() => import('./OperationsPages').then((m) => ({ default: m.QueuesPage })));
+const ReconciliationPage = lazy(() =>
+  import('./OperationsPages').then((m) => ({ default: m.ReconciliationPage })),
+);
+const BeneficiariesPage = lazy(() =>
+  import('./BeneficiaryPages').then((m) => ({ default: m.BeneficiariesPage })),
+);
+const NewBeneficiaryPage = lazy(() =>
+  import('./BeneficiaryPages').then((m) => ({ default: m.NewBeneficiaryPage })),
+);
+const AdvancedHistoryPage = lazy(() =>
+  import('./ReportingPages').then((m) => ({ default: m.AdvancedHistoryPage })),
+);
+const StatementsPage = lazy(() =>
+  import('./ReportingPages').then((m) => ({ default: m.StatementsPage })),
+);
+const SchedulesPage = lazy(() =>
+  import('./SchedulePages').then((m) => ({ default: m.SchedulesPage })),
+);
+const NewSchedulePage = lazy(() =>
+  import('./SchedulePages').then((m) => ({ default: m.NewSchedulePage })),
+);
+const ScheduleDetailPage = lazy(() =>
+  import('./SchedulePages').then((m) => ({ default: m.ScheduleDetailPage })),
+);
+const InboxPage = lazy(() => import('./InboxPage').then((m) => ({ default: m.InboxPage })));
+const SettingsPage = lazy(() =>
+  import('./SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const GoalsPage = lazy(() => import('./GoalsPage').then((m) => ({ default: m.GoalsPage })));
+const SupportPage = lazy(() => import('./SupportPages').then((m) => ({ default: m.SupportPage })));
+const SupportQueuePage = lazy(() =>
+  import('./SupportPages').then((m) => ({ default: m.SupportQueuePage })),
+);
+const TicketPage = lazy(() => import('./SupportPages').then((m) => ({ default: m.TicketPage })));
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 15000, refetchOnWindowFocus: false } },

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import {
   Activity,
   ArrowLeftRight,
@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { ErrorAlert } from './ui';
+import { ErrorAlert, LoadingSkeleton } from './ui';
 
 export function AppShell() {
   const { user, logout } = useAuth();
@@ -194,7 +194,9 @@ export function AppShell() {
         </header>
         <main className="main-content">
           {error != null && <ErrorAlert error={error} />}
-          <Outlet />
+          <Suspense fallback={<LoadingSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
         <footer className="app-footer">
           <span>Thoughtfully built. Safely simulated.</span>
