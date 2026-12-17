@@ -1,6 +1,6 @@
 # V2 API contracts
 
-All paths below start with `/api/v1`. Existing [V1 contracts](../api-contract.md) remain supported. Generated OpenAPI at `/docs` is the complete current schema. Money writes accept strict positive integer VND up to `9007199254740991`; strings, booleans, fractions and unknown input fields are rejected. Existing transfer response JSON is preserved for exact replay.
+All paths below start with `/api/v1`. Existing [V1 contracts](../api-contract.md) remain supported. Generated OpenAPI at `/docs` is the complete current schema. `backend/tests/test_contract_docs.py` fails when a served route is missing from this file or the V1 table, or when a documented path is no longer served (paths only, not methods or bodies). Money writes accept strict positive integer VND up to `9007199254740991`; strings, booleans, fractions and unknown input fields are rejected. Existing transfer response JSON is preserved for exact replay.
 
 New customer routes require CUSTOMER and object ownership. Unknown/unowned object returns 404 where applicable. OPERATIONS may freeze/unfreeze; OPERATIONS/AUDITOR may read audit events. No request can assign role, ownership or balance.
 
@@ -30,9 +30,9 @@ New customer routes require CUSTOMER and object ownership. Unknown/unowned objec
 | DELETE | `/savings-goals/{id}` | Own goal only; 204; the account and its money are untouched |
 | GET/POST | `/support/tickets` | Customer: own requests / open `{subject, category: TRANSFER\|ACCOUNT\|OTHER, body, transfer_id?}`; transfer must be one they sent or received; 409 `TOO_MANY_OPEN_TICKETS` (5) |
 | GET | `/support/tickets/{id}` | Own request with messages (`from_staff`, never staff identity) |
-| POST | `/support/tickets/{id}/messages`, `/close` | Customer reply sets OPEN; closed → 409 `TICKET_CLOSED`; close idempotent |
+| POST | `/support/tickets/{id}/messages`, `/support/tickets/{id}/close` | Customer reply sets OPEN; closed → 409 `TICKET_CLOSED`; close idempotent |
 | GET | `/ops/support/tickets?status=` | OPERATIONS queue, oldest update first, with `customer_name` |
-| GET/POST | `/ops/support/tickets/{id}`, `/messages`, `/close` | Staff reply sets ANSWERED and queues a `SUPPORT` inbox notice |
+| GET/POST | `/ops/support/tickets/{id}`, `/ops/support/tickets/{id}/messages`, `/ops/support/tickets/{id}/close` | Staff reply sets ANSWERED and queues a `SUPPORT` inbox notice |
 | POST | `/notifications/{id}/read` | Idempotent mark-read; returns notification |
 | POST | `/notifications/read-all` | Own unread rows only; returns `{updated: count}` |
 | POST | `/ops/accounts/{id}/{freeze,unfreeze}` | OPERATIONS; reason CUSTOMER_REQUEST/RISK_REVIEW/TEST_INCIDENT; audited |
